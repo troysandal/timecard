@@ -79,10 +79,8 @@ describe('touch targets', () => {
     cy.get('table').should('be.visible')
     cy.document().then((doc) =>
       expectTargets(doc, (el) => {
-        // Known exceptions, both replaced by the new time picker (spec step 10d):
-        // - the six hh/mm/ss fields share one 375pt row, so they can be 44 tall but only ~36 wide;
-        // - the delete button has no room to grow in the # column without breaking the row.
-        if (el.closest('tbody') && el.tagName === 'BUTTON') return 'skip'
+        // Known exception, replaced by the new time picker (spec step 10d): the three hh/mm/ss
+        // fields of a time share a row with its label, so they can be 44 tall but only ~36 wide.
         if (el.closest('tbody') && el.tagName === 'INPUT') return { minW: 32, minH: MIN }
         return null
       })

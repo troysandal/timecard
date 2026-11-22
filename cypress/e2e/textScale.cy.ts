@@ -41,25 +41,23 @@ describe('text scaling (sprint)', () => {
       })
       cy.get('table').should('be.visible')
 
-      // The six time inputs of each row share one line (no wrapped seconds field).
+      // Each row is two lines (In above Out) of three inputs, none wrapped.
       cy.get('tbody tr').each(($row) => {
         const tops = [...$row[0].querySelectorAll('input:not([disabled])')].map((e) =>
           Math.round(e.getBoundingClientRect().top)
         )
         expect(tops.length).to.eq(6)
-        expect(new Set(tops).size, `time inputs wrapped (tops=${tops})`).to.eq(1)
+        expect(new Set(tops).size, `time inputs wrapped (tops=${tops})`).to.eq(2)
+        expect(tops.slice(0, 3).every((t) => t === tops[0])).to.eq(true)
+        expect(tops[3]).to.be.greaterThan(tops[0]!)
       })
 
-      // No horizontal scrolling up to 100% text. At the 130% cap a full row (two
-      // times and a score) does not fit 375pt, so it scrolls sideways instead of
-      // wrapping; stacking In/Out is the restyle in spec step 10d.
-      if (scale <= 1) {
-        cy.get('table')
-          .parent()
-          .then(($c) => {
-            expect($c[0].scrollWidth, 'table scrollWidth').to.be.at.most($c[0].clientWidth)
-          })
-      }
+      // The wide # column shrinks as the text grows, so no scroll sideways at any scale.
+      cy.get('table')
+        .parent()
+        .then(($c) => {
+          expect($c[0].scrollWidth, 'table scrollWidth').to.be.at.most($c[0].clientWidth)
+        })
       // No clipped digits at any scale.
       cy.get('tbody tr input:not([disabled])').each(($input) => {
         expect($input[0].scrollWidth, `input "${$input.val()}" scrollWidth`).to.be.at.most(

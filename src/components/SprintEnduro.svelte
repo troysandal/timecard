@@ -8,6 +8,7 @@
     import { confirmDialog } from '../lib/dialogs.svelte'
     import { onScanViewModel } from "../lib/scanCommon"
     import cameraSvg from '../assets/camera.svg?raw'
+    import trashSvg from '../assets/trash.svg?raw'
 
     interface Props { 
         viewModel: SprintViewModel; 
@@ -25,6 +26,14 @@
     function addTest() { addedTest = viewModel.addTestData() }
     function onRowEnter(i: number) { addedTest = viewModel.rowEntered(i) ?? addedTest }
 
+    // The row that has focus; Delete in the bottom bar acts on it.
+    let rawSelected: number | undefined = $state()
+    const selectedIndex = $derived(rawSelected !== undefined && rawSelected < tests.length ? rawSelected : undefined)
+    function onSelect(index: number, selected: boolean) {
+        if (selected) rawSelected = index
+        else if (rawSelected === index) rawSelected = undefined
+    }
+
     async function onReset() {
         if (await confirmDialog({
             title: 'Reset sprint?',
@@ -32,6 +41,7 @@
             confirmLabel: 'Reset',
             destructive: true,
         })) {
+            rawSelected = undefined
             viewModel.resetCard()
         }
     }
@@ -40,14 +50,23 @@
       showPhoto = await onScanViewModel(viewModel)
     }
 
-    async function onDeleteTest(test: SprintTestData, index: number) {
+    async function onDeleteTest() {
+      const index = selectedIndex
+      if (index === undefined) return
+      const test = tests[index]!
+      const previous = document.activeElement as HTMLElement | null
       if (await confirmDialog({
         title: 'Delete test?',
         message: `You sure you want to delete test ${index + 1}?`,
         confirmLabel: 'Delete',
         destructive: true,
       })) {
+          rawSelected = undefined
           viewModel.deleteTest(test)
+      } else {
+          // A native dialog takes focus away; put it back where it was (the focused input, or the first input of the row).
+          if (previous?.closest('tbody')) previous.focus()
+          else document.querySelectorAll<HTMLInputElement>('tbody tr')[index]?.querySelector('input')?.focus()
       }
     }
 </script>
@@ -57,15 +76,14 @@
     <table class="w-full text-sm">
         <thead>
             <tr>
-                <th>#</th>
-                <th>Time In</th>
-                <th>Time Out</th>
-                <th>Score</th>
+                <th class="w-[min(6rem,calc(100vw-15.5rem))] min-w-[min(6rem,calc(100vw-15.5rem))]"></th>
+                <th></th>
+                <th></th>
             </tr>
         </thead>
         <tbody>
             {#each tests as test, index (test)}
-                <SprintTestRow {index} bind:test={tests[index]!} deleteTest={() => onDeleteTest(test, index)} autoFocus={test === addedTest} onEnter={() => onRowEnter(index)} />
+                <SprintTestRow {index} bind:test={tests[index]!} selected={index === selectedIndex} onSelect={(s) => onSelect(index, s)} autoFocus={test === addedTest} onEnter={() => onRowEnter(index)} />
             {/each}
         </tbody>
     </table>
@@ -78,6 +96,21 @@
              hover:opacity-90 active:scale-95 transition"
     >
       Add Test
+    </button>
+    <!-- pointerdown and mousedown are cancelled so tapping Delete doesn't blur the focused input (keeps the selection and the keyboard). -->
+    <button
+      data-cy="delete-test"
+      data-keeps-selection
+      aria-label="Delete test"
+      disabled={selectedIndex === undefined}
+      onpointerdown={(e) => e.preventDefault()}
+      onmousedown={(e) => e.preventDefault()}
+      onblur={(e) => { if (!(e.relatedTarget as HTMLElement | null)?.closest('tbody')) rawSelected = undefined }}
+      onclick={onDeleteTest}
+      class="min-h-touch min-w-touch px-4 rounded-md border border-border text-sm font-medium flex items-center justify-center
+             text-destructive disabled:text-muted-foreground disabled:opacity-50 transition"
+    >
+      {@html trashSvg}
     </button>
     <button
       onclick={onReset}

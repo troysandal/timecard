@@ -198,15 +198,16 @@ describe('on-screen keyboard keeps the tapped input in view (sprint)', () => {
 })
 
 describe('on-screen keyboard (sprint)', () => {
-  it('hides the score and name panel so at least 5 test rows are visible while typing in the list', () => {
+  it('hides the score and name panel so at least 2 test rows are visible while typing in the list', () => {
     openEdit(sprint, 'sp1')
     cy.get('tbody tr input:not([disabled])').first().focus()
     resizeTo(NUMBER_PAD)
 
     cy.getBySel('summary').should('not.be.visible')
     cy.getBySel('race-details-wrap').should('not.be.visible')
-    // 1.5 rows before this change; 5.9 measured with both hidden.
-    visibleRows().should('be.at.least', 5)
+    // Rows are two lines tall (In over Out): 1.5 rows with the panels showing, 5.9 single-line rows
+    // before the stacked layout, 2 now with both hidden.
+    visibleRows().should('be.at.least', 2)
     cy.get('tbody tr input:not([disabled])').first().should('be.visible')
   })
 

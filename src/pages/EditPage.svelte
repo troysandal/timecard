@@ -72,7 +72,7 @@
   </div>
 
   <section
-    class="flex-1 overflow-hidden border-b border-border bg-card short:flex-none short:h-72"
+    class="flex-1 overflow-hidden border-b border-border bg-card short:flex-none short:h-96"
     onfocusin={() => (listFocused = true)}
     onfocusout={onListFocusOut}
   >

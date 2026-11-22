@@ -7,7 +7,8 @@
     interface Props {
         index: number,
         test: SprintTestData,
-        deleteTest: () => void,
+        selected?: boolean,
+        onSelect?: (selected: boolean) => void,
         onEnter: () => void,
         autoFocus?: boolean
     }
@@ -15,7 +16,8 @@
     let {
         index,
         test = $bindable(),
-        deleteTest,
+        selected = false,
+        onSelect = () => {},
         onEnter = () => {},
         autoFocus = false
     }: Props = $props();
@@ -31,29 +33,50 @@
         }
     }
 
+    // A row is "selected" while focus is anywhere inside it; moving between its own inputs keeps it selected.
+    // Focus moving to the Delete button (marked data-keeps-selection) keeps the row selected too.
+    function onFocusOut(e: FocusEvent) {
+        const next = e.relatedTarget as HTMLElement | null
+        if (!(e.currentTarget as HTMLElement).contains(next) && !next?.closest('[data-keeps-selection]')) onSelect(false)
+    }
+
     let refHour:HTMLInputElement | undefined = $state();
     let testClass = $derived(SprintTest.fromTimes(test.enter, test.exit));
     let score = $derived(testClass && !isNaN(testClass.score) ? scoreString(testClass.score) : '');
 </script>
 
-<tr>
-    <td>{index + 1} <button onclick={deleteTest}>&#x274C;</button></td>
-    <td>
-        <SprintTime 
-            initRow={initRow}
-            className="enterTime"
-            onSeconds={() => {(refHour as HTMLInputElement)?.focus()}}
-            bind:timeData={test.enter}
-            onEnter={onEnterAny} />
+<tr
+    data-cy="sprint-row"
+    data-selected={selected ? '' : undefined}
+    class="border-b border-border {selected ? 'bg-muted' : ''}"
+    onfocusin={() => onSelect(true)}
+    onfocusout={onFocusOut}>
+    <td class="w-[min(6rem,calc(100vw-15.5rem))] min-w-[min(6rem,calc(100vw-15.5rem))] text-center align-middle">
+        <span class="font-display text-6xl leading-none tabular-nums">{index + 1}</span>
     </td>
-    <td>
-        <SprintTime
-            className="exitTime"
-            bind:refHour
-            bind:timeData={test.exit}
-            onEnter={onEnterAny} />
+    <td class="w-px py-1">
+        <div class="flex flex-col gap-1">
+            <div class="flex items-center gap-1">
+                <span class="w-[2.5ch] text-right text-xs text-muted-foreground">In</span>
+                <SprintTime
+                    initRow={initRow}
+                    className="enterTime"
+                    onSeconds={() => {(refHour as HTMLInputElement)?.focus()}}
+                    bind:timeData={test.enter}
+                    onEnter={onEnterAny} />
+            </div>
+            <div class="flex items-center gap-1">
+                <span class="w-[2.5ch] text-right text-xs text-muted-foreground">Out</span>
+                <SprintTime
+                    className="exitTime"
+                    bind:refHour
+                    bind:timeData={test.exit}
+                    onEnter={onEnterAny} />
+            </div>
+        </div>
     </td>
-    <td>
-        <span class="mono text-base">{score}</span>
+    <td class="w-full pb-1 text-center align-bottom">
+        <!-- Same height as an input, so the score centers on the Out line. -->
+        <span class="mono text-sm inline-flex items-center min-h-touch" data-cy="row-score">{score}</span>
     </td>
 </tr>
