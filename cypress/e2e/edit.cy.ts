@@ -330,6 +330,47 @@ describe('Edit Page', () => {
     })
   })
 
+  // Tapping View must not pull focus out of a row input, so closing the photo puts it back there.
+  // Row inputs only: the race details keep the default behaviour.
+  const withPhoto = (r: object) => ({ ...r, imagePath: 'x/scoreCard-1.jpeg' })
+  const photoKinds = [
+    { label: 'Time Keeper', race: withPhoto(TK), add: 'add-check' },
+    { label: 'Sprint', race: withPhoto(SP), add: 'add-test' },
+  ]
+
+  photoKinds.forEach(({ label, race, add }) => {
+    describe(`${label}: photo viewer focus`, () => {
+      beforeEach(() => {
+        openRace([race])
+        cy.getBySel(add).first().click()
+        // Adding a row focuses it; remember which input that is.
+        cy.focused().should('match', 'tbody input').then(($el) => cy.wrap($el).as('input'))
+      })
+
+      it('returns focus to the row input after Close', () => {
+        cy.getBySel('view-photo').click()
+        cy.getBySel('photo-viewer').should('exist')
+        cy.getBySel('close-photo').click()
+        cy.getBySel('photo-viewer').should('not.exist')
+        cy.focused().then(($f) => cy.get('@input').then(($el) => expect($f[0]).to.equal($el[0])))
+      })
+
+      it('returns focus to the row input after Escape', () => {
+        cy.getBySel('view-photo').click()
+        cy.get('body').type('{esc}')
+        cy.getBySel('photo-viewer').should('not.exist')
+        cy.focused().then(($f) => cy.get('@input').then(($el) => expect($f[0]).to.equal($el[0])))
+      })
+
+      it('does not take over focus when it was in the race details', () => {
+        nameInput().focus()
+        cy.getBySel('view-photo').click()
+        cy.getBySel('close-photo').click()
+        cy.focused().should('not.match', 'tbody input')
+      })
+    })
+  })
+
   describe('multiple races', () => {
     it('does not carry dirty state from a discarded race into the next one', () => {
       openRace([TK, SP], 0)

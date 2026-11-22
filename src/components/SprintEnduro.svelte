@@ -7,6 +7,7 @@
     import PhotoViewerModal from './PhotoViewerModal.svelte';
     import { confirmDialog } from '../lib/dialogs.svelte'
     import { onScanViewModel } from "../lib/scanCommon"
+    import { keepRowFocus } from '../lib/keepRowFocus'
     import cameraSvg from '../assets/camera.svg?raw'
     import trashSvg from '../assets/trash.svg?raw'
 
@@ -131,8 +132,11 @@
     </button>
     {/if}
     {#if viewModel.race.imagePath}
+    <!-- pointerdown and mousedown are cancelled so tapping View doesn't blur the focused row input; the sheet returns focus to it on close. -->
     <button
       data-cy="view-photo"
+      onpointerdown={keepRowFocus}
+      onmousedown={keepRowFocus}
       onclick={() => { showPhoto = true }}
       class="flex-1 min-h-touch px-4 rounded-md border border-border text-sm font-medium
              text-muted-foreground hover:text-foreground hover:bg-muted active:scale-95 transition"
