@@ -18,7 +18,7 @@
       aria-hidden="true"
     ></div>
     <div role="status">
-      <h2 id="scan-progress-title" class="font-display text-lg font-800 tracking-tight text-foreground">Scanning</h2>
+      <h2 id="scan-progress-title" class="font-display text-lg font-extrabold tracking-tight text-foreground">Scanning</h2>
       <p class="mt-1 text-sm text-muted-foreground">Scanning your score card…</p>
     </div>
   </div>

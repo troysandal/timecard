@@ -20,7 +20,7 @@
     >
       <div class="px-4 pt-4 pb-1 md:px-6">
         {#if options.title}
-          <h2 id="confirm-title" data-cy="confirm-title" class="font-display text-lg font-800 tracking-tight text-foreground">
+          <h2 id="confirm-title" data-cy="confirm-title" class="font-display text-lg font-extrabold tracking-tight text-foreground">
             {options.title}
           </h2>
         {/if}

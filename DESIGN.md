@@ -92,7 +92,7 @@ Tailwind 4 puts its utilities in `@layer utilities`, and unlayered CSS beats eve
 - Pressed feedback is global (`button:not(:disabled):active`, checkbox labels): a button needs no `active:` class. The rule lives in `@layer base` and uses the `scale` property, so utility classes (`transition-colors`, `active:scale-95`) still win and never stack with it. Keep global styles for controls in that layer: an unlayered rule beats every Tailwind utility. Don't add feedback that only exists on hover; Tailwind 4 gates `hover:` behind `@media (hover: hover)`, so it never fires on a phone. Hover is a desktop and PWA extra.
 - Keyboard focus ring comes from `:focus-visible` (buttons, selects, checkboxes), so a tap leaves no ring. Text fields keep `.field:focus`.
 - Touch screens (`@media (pointer: coarse)`): no text selection and no long-press callout on the app chrome. Inputs, textareas and selects stay selectable: iOS can't focus or edit a field inside a `user-select: none` ancestor without it. Desktop keeps selection.
-- `-webkit-tap-highlight-color` is transparent everywhere; `overscroll-behavior: none` on the page (no pull-to-refresh or scroll chaining) and `overscroll-contain` on scrolling lists.
+- `-webkit-tap-highlight-color` is transparent everywhere; `overscroll-behavior: none` on the page (no pull-to-refresh or scroll chaining) and `overscroll-contain` on scrolling lists. A list that should always bounce, even when short (Home), wraps its content in `min-h-[calc(100%+1px)]` so the container always has something to scroll.
 - Chrome drops iOS-only properties (`-webkit-touch-callout`) when parsing CSS, so tests can't see them in the CSSOM; `touch.cy.ts` checks that one in the source file.
 
 ## PWA compatibility

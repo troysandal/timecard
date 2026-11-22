@@ -24,13 +24,15 @@
 <div class="h-app flex flex-col bg-background max-w-2xl w-full mx-auto overflow-hidden safe-x">
   <SafeAreaTop />
 
-  <header class="shrink-0 border-b border-border bg-card px-4 py-3">
-    <h2 class="font-display font-800 text-2xl tracking-tight text-foreground">
+  <header class="shrink-0 border-b border-border bg-card px-4 pt-3 pb-5">
+    <h2 class="font-display text-2xl tracking-tight text-foreground text-center">
       Enduro Score Cards
     </h2>
   </header>
 
   <main class="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+    <!-- 1px taller than the scroll area so it always scrolls, giving the native bounce even for a short list. -->
+    <div class="min-h-[calc(100%+1px)]">
     {#if items.length === 0}
       <div
         data-cy="empty-state"
@@ -54,7 +56,7 @@
               <div class="min-w-0 flex-1">
                 <span
                   data-cy="race-name"
-                  class="font-medium text-sm text-foreground truncate block"
+                  class="font-medium text-[1.0625rem] text-foreground truncate block"
                 >
                   {#if item.name}
                     {item.name}
@@ -87,6 +89,7 @@
         {/each}
       </ul>
     {/if}
+    </div>
   </main>
 
   <footer class="safe-bottom-edge shrink-0 bg-card border-t-2 border-foreground/10">

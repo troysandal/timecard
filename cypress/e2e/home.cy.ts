@@ -257,4 +257,20 @@ describe('Home layout', () => {
     cy.contains('h2', 'Enduro Score Cards').should('be.visible')
     cy.getBySel('add-enduro').should('be.visible')
   })
+
+  it('always has something to scroll, so a short list still bounces', () => {
+    cy.viewport(375, 667)
+    visitHome([TK_NEW])
+    cy.getBySel('race-item').should('have.length', 1)
+    cy.get('main').then(($m) => {
+      expect($m[0].scrollHeight).to.be.greaterThan($m[0].clientHeight)
+    })
+  })
+
+  it('shows a bold title and race names at the system body size', () => {
+    cy.viewport(375, 667)
+    visitHome([TK_NEW])
+    cy.contains('h2', 'Enduro Score Cards').should('have.css', 'font-weight', '800')
+    cy.getBySel('race-name').should('have.css', 'font-size', '17px')
+  })
 })
