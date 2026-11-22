@@ -318,6 +318,23 @@ describe("TimeKeeperViewModel photo & scan", () => {
     expect(vm.race.imagePath).toBe('t/scans/a.jpg')
   })
 
+  it('photo-only scan keeps the photo and leaves the checkpoints alone', async () => {
+    scanMock.mockResolvedValue({ status: 'photo', imagePath: 't/scans/p.jpg' })
+    const vm = newVm()
+    const before = JSON.parse(JSON.stringify(vm.race.timeCard.checkpoints))
+    expect(await vm.scan()).toBe('applied')
+    expect(vm.race.imagePath).toBe('t/scans/p.jpg')
+    expect(JSON.parse(JSON.stringify(vm.race.timeCard.checkpoints))).toEqual(before)
+    expect(deleteImage).not.toHaveBeenCalled()
+  })
+
+  it('scan reports unavailable (camera access denied)', async () => {
+    scanMock.mockResolvedValue({ status: 'unavailable' })
+    const vm = newVm()
+    expect(await vm.scan()).toBe('unavailable')
+    expect(vm.race.imagePath).toBeUndefined()
+  })
+
   it('scan with no usable rows deletes the photo and changes nothing', async () => {
     scanMock.mockResolvedValue(okRows([]))
     const vm = newVm()

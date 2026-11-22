@@ -52,7 +52,9 @@ export abstract class RaceViewModelBase<TRace extends Race> {
     const outcome = await scanCard(this.race.id);
     if (run.cancelled) {
       // The result is discarded; the photo the plugin saved for it must not be left behind.
-      if (outcome.status === 'ok' || outcome.status === 'no-table') await deleteImage(outcome.imagePath);
+      if (outcome.status === 'ok' || outcome.status === 'photo' || outcome.status === 'no-table') {
+        await deleteImage(outcome.imagePath);
+      }
       return 'cancelled';
     }
     switch (outcome.status) {
@@ -63,10 +65,16 @@ export abstract class RaceViewModelBase<TRace extends Race> {
         }
         this.race.imagePath = outcome.imagePath;
         return 'applied';
+      case 'photo':
+        // Scanner disabled: keep the photo, leave the card's rows alone.
+        this.race.imagePath = outcome.imagePath;
+        return 'applied';
       case 'cancelled':
         return 'cancelled';
       case 'busy':
         return 'busy';
+      case 'unavailable':
+        return 'unavailable';
       case 'no-table':
         await deleteImage(outcome.imagePath);
         return 'failed';

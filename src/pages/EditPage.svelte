@@ -12,6 +12,7 @@
   import { keyboardState } from "../lib/keyboardState.svelte"
   import { keepFocusedVisible } from "../lib/keepFocusedVisible"
   import { tick } from "svelte"
+  import { config } from "../lib/env"
 
   interface Props {
     race: Race;
@@ -96,6 +97,6 @@
   </section>
 </div>
 
-{#if viewModel.scanning}
+{#if config.enableScanner && viewModel.scanning}
   <ScanProgressSheet onCancel={() => viewModel.cancelScan()} />
 {/if}

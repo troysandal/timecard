@@ -4,8 +4,6 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Capacitor } from '@capacitor/core';
 
 export const PHOTO_DIRECTORY = Directory.Data;
-/** Same value as PHOTO_DIRECTORY, in the scanner plugin's naming. */
-export const PHOTO_SCAN_DIRECTORY = 'DATA' as const;
 
 export const scanFolder = (raceId: string) => `${raceId}/scans`;
 

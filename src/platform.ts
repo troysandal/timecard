@@ -6,16 +6,20 @@ import { Capacitor } from '@capacitor/core';
 Capacitor.isNativePlatform();   // true inside the iOS/Android app, false in a browser
 Capacitor.getPlatform();        // 'web' | 'ios' | 'android'
 
-export const isInstalledPwa =
-  window.matchMedia('(display-mode: standalone)').matches ||
-  (navigator as any).standalone === true; // iOS Safari's non-standard flag
+function detectStandalone(): boolean {
+  // matchMedia is missing in non-browser environments (e.g. jsdom under vitest).
+  const mq =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(display-mode: standalone)').matches
+      : false;
+  return mq || (typeof navigator !== 'undefined' && (navigator as any).standalone === true); // iOS Safari's non-standard flag
+}
+
+export const isInstalledPwa = detectStandalone();
 
 export type RunMode = 'native' | 'pwa' | 'browser';
 
 export function getRunMode(): RunMode {
   if (Capacitor.isNativePlatform()) return 'native';
-  const standalone =
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (navigator as any).standalone === true;
-  return standalone ? 'pwa' : 'browser';
+  return detectStandalone() ? 'pwa' : 'browser';
 }

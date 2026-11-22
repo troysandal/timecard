@@ -48,6 +48,20 @@ describe('Edit Page', () => {
   kinds.forEach(({ label, race, id, name, type }) => {
     const hash = `#/edit/${id}`
 
+    describe(`${label}: scan button`, () => {
+      // With VITE_ENABLE_CARD_SCANNER off, scanning is a native-only camera photo (canScan checks
+      // Capacitor.isNativePlatform), so the browser and PWA must not offer a button that can't work.
+      // With it on, canScan asks the plugin instead, so this assertion doesn't apply.
+      it('is not offered in the browser', function () {
+        if (Cypress.expose('ENABLE_CARD_SCANNER')) this.skip()
+        openRace([race])
+        // Reset renders right beside Scan; once it is there, canScan() (resolved in onMount) has had its turn.
+        cy.contains('button', 'Reset').should('be.visible')
+        cy.wait(100)
+        cy.getBySel('scan-button').should('not.exist')
+      })
+    })
+
     describe(`${label}: dirty indicator`, () => {
       it('is clean when a seeded race is opened', () => {
         openRace([race])

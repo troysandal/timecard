@@ -15,6 +15,7 @@
   import { confirmDialog } from './lib/dialogs.svelte'
   import { pruneRaceImages, deleteRaceImages } from './lib/photos'
   import { TimeCardScanner } from 'timecard-scanner';
+  import { config } from './lib/env'
 
   type Page = "home" | "sprint" | "timekeeper"
 
@@ -76,7 +77,10 @@
       // The dialog is asynchronous, and by the time it is answered a second popstate may
       // already have taken us Home, so check again afterwards.
       if (await confirmLeave()) {
+        const leavingId = editingId
         await transitionPage('pop', showHome)
+        // Photos taken during a discarded edit were never saved; keep only the one the saved race points at.
+        if (leavingId) await pruneRaceImages(leavingId, items.find((i) => i.id === leavingId)?.imagePath)
       } else if (editingId) {
         // popstate can't be cancelled, so put the Edit entry back
         pushEdit(editingId)
@@ -95,7 +99,7 @@
     installAndroidBackButton()
 
     ;(async () => {
-      await TimeCardScanner.isAvailable()
+      if (config.enableScanner) await TimeCardScanner.isAvailable()
       const db = await loadDB()
       if (db) {
         items = (db as any).races as Race[];

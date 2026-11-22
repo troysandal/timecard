@@ -44,6 +44,7 @@
   "dependencies": {
     "@capacitor/android": "^8.6.0",
     "@capacitor/app": "^8.1.2",
+    "@capacitor/camera": "^8.2.6",
     "@capacitor/core": "^8.6.0",
     "@capacitor/dialog": "^8.0.1",
     "@capacitor/filesystem": "^8.1.5",
@@ -51,6 +52,9 @@
     "@capacitor/keyboard": "^8.0.6",
     "@tailwindcss/vite": "^4.3.3",
     "tailwindcss": "^4.3.3",
-    "timecard-scanner": "github:troysandal/timecard-scanner#v0.4.0"
+    "timecard-scanner": "github:troysandal/timecard-scanner#v0.7.0"
+  },
+  "allowScripts": {
+    "github:troysandal/timecard-scanner#f48cd21249d417b8a7c8c3101c65c8148b9a4aac": true
   }
 }

@@ -19,4 +19,4 @@ export interface RaceViewModel<TRace extends Race, TScore extends AnyScore> {
 }
 
 // 'busy': a scan was already running, so this call did nothing.
-export type ScanApplyResult = 'applied' | 'empty' | 'cancelled' | 'failed' | 'busy';
+export type ScanApplyResult = 'applied' | 'empty' | 'cancelled' | 'failed' | 'busy' | 'unavailable';

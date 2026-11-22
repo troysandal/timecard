@@ -5,7 +5,9 @@
     import { canScan } from '../lib/scanCard';
     import type { Checkpoint } from '../models/timekeeper'
     import PhotoViewerModal from './PhotoViewerModal.svelte';
-    import { alertDialog, confirmDialog } from '../lib/dialogs.svelte'
+    import { confirmDialog } from '../lib/dialogs.svelte'
+    import { onScanViewModel } from "../lib/scanCommon"
+    import cameraSvg from '../assets/camera.svg?raw'
 
     interface Props { 
         viewModel: TimeKeeperViewModel; 
@@ -14,9 +16,9 @@
     let {viewModel = $bindable()}: Props = $props()
 
     const checkpoints = $derived(viewModel.race.timeCard.checkpoints)
-    let available = $state(false);
+    let scannerAvailable = $state(false);
     let showPhoto = $state(false);
-    onMount(async () => { available = await canScan(); });
+    onMount(async () => { scannerAvailable = await canScan(); });
 
     async function onReset() {
       if (await confirmDialog({
@@ -30,25 +32,9 @@
     }
 
     async function onScan() {
-      if (viewModel.scanning) return // one scan at a time
-      if (!(await confirmDialog({
-        title: 'Replace score card?',
-        message: 'Warning - This will replace the contents of your score card - are you sure?',
-        confirmLabel: 'Replace',
-        destructive: true,
-      }))) {
-        return
-      }
-      const result = await viewModel.scan()
-      if (result === "applied") {
-        await alertDialog({ title: 'Scan complete', message: 'Scan Complete - WARNING - Double check card, AI can make mistakes.' })
-      } else if (result === "empty") {
-        await alertDialog({ title: 'Nothing found', message: 'No checkpoints found in scan.' })
-      } else if (result === "failed") {
-        await alertDialog({ title: 'Scan failed', message: 'Sorry, the scan failed, please try again.' })
-      }
+      showPhoto = await onScanViewModel(viewModel)
     }
-    
+
     // The checkpoint just added by the user; only its row grabs focus on mount.
     let addedCheck: Checkpoint | undefined = $state()
     function addCheck() { addedCheck = viewModel.addCheck() }
@@ -104,13 +90,15 @@
     >
       Reset
     </button>
-    {#if available}
+    {#if scannerAvailable}
     <button
       onclick={onScan}
-      class="flex-1 min-h-touch px-4 rounded-md border border-border text-sm font-medium
+      aria-label="Scan"
+      data-cy="scan-button"
+      class="flex-1 min-h-touch px-4 rounded-md border border-border text-sm font-medium flex items-center justify-center
              text-muted-foreground hover:text-foreground hover:bg-muted active:scale-95 transition"
     >
-      Scan
+      {@html cameraSvg}
     </button>
     {/if}
     {#if viewModel.race.imagePath}

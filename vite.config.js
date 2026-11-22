@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { VitePWA } from 'vite-plugin-pwa'
 import tailwindcss from "@tailwindcss/vite"
@@ -6,9 +6,10 @@ import fs from 'fs'
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command, mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
   const isCapacitor = mode === 'capacitor'
-  const keyPath = new URL('./cert.key', import.meta.url)
-  const certPath = new URL('./cert.crt', import.meta.url)
+  const keyPath = new URL(env.CERT_KEY_PATH || './cert.key', import.meta.url)
+  const certPath = new URL(env.CERT_CRT_PATH || './cert.crt', import.meta.url)
   // Self-signed SSL certificate for local PWA debugging (dev server only).
   // Capacitor's WebView rejects self-signed certs, so its dev server (mode
   // capacitor, `npm run dev:cap`) stays plain http.
