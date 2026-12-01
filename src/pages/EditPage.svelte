@@ -36,6 +36,9 @@
   // the details panel, but only while the focus is in the list. Name, Rider Minute and
   // Format live in that panel, so it must stay while one of them is focused.
   // Hidden with CSS, not removed, so no component state is lost.
+  // listFocused is read from wherever focus lands next. Don't pair it with the list's focusout:
+  // sheets render inside the list, and WebKit fires no focusout when a focused element is removed.
+  let listSection: HTMLElement | undefined = $state()
   let listFocused = $state(false)
   const hideSummary = $derived(keyboardState.open)
   const hideDetails = $derived(keyboardState.open && listFocused)
@@ -57,12 +60,9 @@
       window.visualViewport?.removeEventListener("resize", settle)
     }
   })
-
-  function onListFocusOut(event: FocusEvent) {
-    const next = event.relatedTarget as Node | null
-    if (!(event.currentTarget as HTMLElement).contains(next)) listFocused = false
-  }
 </script>
+
+<svelte:document onfocusin={(e) => (listFocused = !!listSection?.contains(e.target as Node))} />
 
 <div class="h-app flex flex-col bg-background max-w-2xl w-full mx-auto overflow-hidden short:overflow-y-auto safe-x">
   <SafeAreaTop color="var(--header)" />
@@ -72,9 +72,8 @@
   </div>
 
   <section
+    bind:this={listSection}
     class="flex-1 overflow-hidden border-b border-border bg-card short:flex-none short:h-96"
-    onfocusin={() => (listFocused = true)}
-    onfocusout={onListFocusOut}
   >
     {#if viewModel.kind === "time_keeper"}
       <TimeKeeperEnduro bind:viewModel={viewModel} />

@@ -197,6 +197,38 @@ describe('on-screen keyboard keeps the tapped input in view (sprint)', () => {
   })
 })
 
+describe('on-screen keyboard after viewing the photo', () => {
+  for (const [label, race, id] of [['time keeper', tk, 'tk1'], ['sprint', sprint, 'sp1']] as const) {
+    it(`keeps the details panel while typing in the name (${label})`, () => {
+      const withPhoto = { ...race, imagePath: 'x/scoreCard-1.jpeg' }
+      openEdit(withPhoto, id)
+      // WebKit (iOS) fires no focusout when a focused element is removed, but Chrome does.
+      // Swallow it for the viewer's Close button, which only loses focus by being removed.
+      cy.window().then((win) =>
+        win.addEventListener(
+          'focusout',
+          (e) => {
+            if ((e.target as HTMLElement).dataset.cy === 'close-photo') e.stopPropagation()
+          },
+          true,
+        ),
+      )
+      // A native click leaves the button unfocused, like a tap on iOS. cy.click() would focus it.
+      cy.getBySel('view-photo').then(($b) => $b[0].click())
+      cy.getBySel('photo-viewer').should('exist')
+      cy.getBySel('close-photo').click()
+      cy.getBySel('photo-viewer').should('not.exist')
+
+      cy.getBySel('race-name-input').focus()
+      resizeTo(NUMBER_PAD)
+
+      cy.getBySel('summary').should('not.be.visible')
+      cy.getBySel('race-details-wrap').should('be.visible')
+      cy.getBySel('race-name-input').should('be.focused')
+    })
+  }
+})
+
 describe('on-screen keyboard (sprint)', () => {
   it('hides the score and name panel so at least 2 test rows are visible while typing in the list', () => {
     openEdit(sprint, 'sp1')
