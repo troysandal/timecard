@@ -10,24 +10,20 @@
   
 </script>
 
-<div class="flex items-center gap-2 md:gap-6 flex-wrap">
-  <!-- <div>
-    <p class="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-0.5">SCORE</p>
-    <p class="mono text-2xl font-500 text-foreground">&nbsp;</p>
-  </div> -->
+<div class="flex items-center justify-end gap-2 md:gap-6 flex-wrap">
   <div class="mx-3 w-0px h-10 bg-border"></div>
   <div>
-    <p class="text-xs text-muted-foreground uppercase tracking-wider mb-0.5">Hour</p>
     <p data-cy="score-hour" class="mono text-2xl font-500 text-foreground">{hour}</p>
+    <p class="text-xs text-muted-foreground uppercase tracking-wider mb-0.5">Hour{viewModel.score.score.hour !== 1 ? "s" : ""}</p>
   </div>
   <div class="w-px h-10 bg-border"></div>
   <div>
-    <p class="text-xs text-muted-foreground uppercase tracking-wider mb-0.5">Minute</p>
     <p data-cy="score-minute" class="mono text-2xl font-500 text-foreground">{minute}</p>
+    <p class="text-xs text-muted-foreground uppercase tracking-wider mb-0.5">Minute{viewModel.score.score.minute !== 1 ? "s" : ""}</p>
   </div>
   <div class="w-px h-10 bg-border"></div>
   <div>
-    <p class="text-xs text-muted-foreground uppercase tracking-wider mb-0.5">Second</p>
     <p data-cy="score-second" class="mono text-2xl font-500 text-foreground">{second}</p>
+    <p class="text-xs text-muted-foreground uppercase tracking-wider mb-0.5">Second{viewModel.score.score.second !== 1 ? "s" : ""}</p>
   </div>
 </div>

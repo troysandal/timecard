@@ -104,7 +104,13 @@ describe('text scaling', () => {
       cy.get('tbody tr input:not([disabled]):not([type=checkbox])')
         .first()
         .then(($input) => {
-          expect(parseFloat(getComputedStyle($input[0]).fontSize)).to.be.at.least(16)
+          const inputSize = getComputedStyle($input[0]).fontSize
+          expect(parseFloat(inputSize)).to.be.at.least(16)
+
+          // Read-only scores are the same size as the inputs beside them.
+          cy.get('[data-cy=row-points], [data-cy=row-epoints]').each(($score) => {
+            expect(getComputedStyle($score[0]!).fontSize, 'score font size').to.eq(inputSize)
+          })
         })
     })
   }

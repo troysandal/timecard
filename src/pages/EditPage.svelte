@@ -65,7 +65,7 @@
 </script>
 
 <div class="h-app flex flex-col bg-background max-w-2xl w-full mx-auto overflow-hidden short:overflow-y-auto safe-x">
-  <SafeAreaTop />
+  <SafeAreaTop color="var(--header)" />
   <EditHeader {viewModel} {onBack} onSave={handleSave} />
   <div class="shrink-0" class:hidden={hideDetails} data-cy="race-details-wrap">
     <RaceDetails bind:race={viewModel.race} />

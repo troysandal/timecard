@@ -19,7 +19,7 @@
   let dirtyClass = $derived(computeDirtyClass(isDirty))
 </script>
 
-<header class="shrink-0 border-b border-border bg-card px-4 py-3 flex items-center justify-between gap-3">
+<header class="shrink-0 border-b border-border bg-header px-4 py-3 flex items-center justify-between gap-3">
   <button
     onclick={onBack}
     data-cy="back-button"

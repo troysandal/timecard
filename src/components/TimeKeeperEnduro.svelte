@@ -46,7 +46,7 @@
 
 <div class="flex flex-col h-full">
   <div class="overflow-x-auto flex-1 overflow-y-auto overscroll-contain">
-    <table class="w-full text-sm">
+    <table class="w-full">
         <colgroup>
         <col class="w-11 md:w-16"> <!-- Flag/Image -->
         <col class="w-6 md:w-12"> <!-- Chk. # -->
@@ -58,13 +58,13 @@
         </colgroup>
 
         <thead>
-            <tr>
+            <tr class="text-sm">
                 <th></th>
                 <th class="p-1 text-center align-bottom"><span class="md:hidden">#</span><span class="hidden md:inline">Chk. #</span></th>
                 <th class="p-1 text-center align-bottom"><span class="md:hidden">Min</span><span class="hidden md:inline">Minute</span></th>
                 <th class="p-1 text-center align-bottom"><span class="md:hidden">Sec</span><span class="hidden md:inline">Second</span></th>
                 <th class="p-1 text-center align-bottom"><span class="md:hidden">Pts</span><span class="hidden md:inline">Points</span></th>
-                <th class="p-1 text-center align-bottom"><span class="md:hidden">Emrg<br />Pts</span><span class="hidden md:inline">Emergency<br />Points</span></th>
+                <th class="p-1 text-center align-bottom"><span class="md:hidden">E-Pts</span><span class="hidden md:inline">Emergency<br />Points</span></th>
                 <th class="p-1 text-center align-bottom">Drop</th>
             </tr>
         </thead>

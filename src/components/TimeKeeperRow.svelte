@@ -112,7 +112,7 @@
     let points = $derived(computePoints(score));
     let emergencyPoints = $derived(computeEmergencyPoints(score))
     let flagSrc = $derived(flagSource(check))
-    let droppedRow = $derived(check.drop ? 'dropped' : '')
+    let droppedRow = $derived(check.drop ? 'line-through' : '')
     function strValue(x: number): string {
         return isNaN(x) ? '' : x.toString()
     }
@@ -144,8 +144,8 @@
             <NumberInput bind:ref={secondsRef} bind:strValue={strSeconds} bind:value={check.seconds} validator={validSeconds} onEnter={onEnterMinOrSec} class="{droppedRow} field-compact w-full min-w-0" size="2" />
         {/if}
     </td>
-    <td class="p-1"><input class="{droppedRow} field field-compact h-8 w-full min-w-0" disabled value={points} size="3" /></td>
-    <td class="p-1"><input class="{droppedRow} field field-compact h-8 w-full min-w-0" disabled value={emergencyPoints} size="4" /></td>
+    <td class="p-1 text-center"><span data-cy="row-points" class="{droppedRow} mono font-bold text-field">{points}</span></td>
+    <td class="p-1 text-center"><span data-cy="row-epoints" class="{droppedRow} mono font-bold text-field">{emergencyPoints}</span></td>
     <td class="p-0">
         <!-- The label is the 44pt tap target; the checkbox itself stays small. -->
         <label class="flex items-center justify-center size-touch mx-auto cursor-pointer">
@@ -153,16 +153,3 @@
         </label>
     </td>
 </tr>
-
-<style>
-    input {
-        text-align: center;
-    }
-    .dropped {
-        text-decoration: line-through;
-    }
-    :global(.dropped) {
-        text-decoration: line-through;
-    }
-
-</style>

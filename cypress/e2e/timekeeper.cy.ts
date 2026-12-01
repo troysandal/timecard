@@ -36,10 +36,23 @@ describe('Time Keeper Enduro', () => {
       addKnown(17);          // #13
 
       checkScore(12, 16, 816, false)
+      // Per-row scores add up to the totals above
+      const sum = (cells: JQuery) =>
+        Cypress._.sumBy(cells.toArray(), (cell) => Number(cell.textContent))
+      cy.getBySel('row-points').should((cells) => expect(sum(cells)).to.eq(16))
+      cy.getBySel('row-epoints').should((cells) => expect(sum(cells)).to.eq(816))
 
       // Check that dropped emergencies drop epoints
       setDropped(12, true)
       checkScore(11, 12, 566, false)
+
+      // Dropped rows are struck through, in the inputs and the scores
+      cy.getBySel('tkr').eq(11).find('input').first()
+        .should('have.css', 'text-decoration-line', 'line-through')
+      cy.getBySel('tkr').eq(11).find('[data-cy=row-points]')
+        .should('have.css', 'text-decoration-line', 'line-through')
+      cy.getBySel('tkr').eq(9).find('input').first()
+        .should('have.css', 'text-decoration-line', 'none')
 
       // Check that < 15s early to known DQs
       addKnown(1)            // #14
