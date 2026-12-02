@@ -60,7 +60,7 @@
 <input
     data-cy={datacy}
     class:error={!isValid()}
-    class="{className} field h-10"
+    class="{className} mono field h-10"
     {style}
     {placeholder}
     {maxlength}
