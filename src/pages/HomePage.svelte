@@ -98,9 +98,9 @@
         onclick={onAdd}
         data-cy="add-enduro"
         aria-label="Add Score Card"
-        class="size-touch rounded-full flex items-center justify-center bg-secondary text-secondary-foreground"
+        class="size-[calc(var(--touch-target)*1.15)] rounded-full flex items-center justify-center bg-secondary text-secondary-foreground"
       >
-        <svg width="16" height="16" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 14 14" fill="none" aria-hidden="true">
           <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
         </svg>
       </button>
