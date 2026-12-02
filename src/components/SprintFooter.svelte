@@ -1,7 +1,7 @@
 <script lang="ts">
   import { SprintViewModel } from "../viewModels/viewModels.svelte"
   function formatTime(value: number): string {
-    return isNaN(value) ? '??' : value.toString().padStart(2, '0')
+    return isNaN(value) ? '--' : value.toString().padStart(2, '0')
   }
   let { viewModel }: { viewModel: SprintViewModel } = $props()
   let hour = $derived(formatTime(viewModel.score.score.hour))
