@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
 const repo = (path: string) => readFileSync(resolve(import.meta.dirname, '../..', path), 'utf8')
 
 const plist = repo('ios/App/App/Info.plist')
-const activity = repo('android/app/src/main/java/com/troysandal/endurocomputer/MainActivity.java')
+const activity = repo('android/app/src/main/java/com/troysandal/enduroscorecards/MainActivity.java')
 
 function orientations(key: string): string[] {
   const match = plist.match(new RegExp(`<key>${key}</key>\\s*<array>([\\s\\S]*?)</array>`))

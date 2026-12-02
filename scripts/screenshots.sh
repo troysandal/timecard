@@ -102,7 +102,7 @@ android() {
   apk=$(find android/app/build/outputs/apk/debug -name '*.apk' | head -1)
   [[ -n $apk ]] || { echo "debug APK not found; run without --no-build" >&2; exit 1; }
   adb install -r "$apk" >/dev/null
-  local pkg=com.troysandal.enduroscorecard
+  local pkg=com.troysandal.enduroscorecards
   adb shell pm clear "$pkg" >/dev/null  # start from empty app data so captures are deterministic
 
   local out="screenshots/android/$AVD"

@@ -41,8 +41,8 @@ export default defineConfig(({ command, mode }) => {
       !isCapacitor && VitePWA({
         registerType: 'autoUpdate',
         manifest: {
-          name: 'Enduro Time Card',
-          short_name: 'Enduro Time Card',
+          name: 'Enduro Score Cards',
+          short_name: 'Enduro Score Cards',
           "theme_color": "silver",
           icons: [
             {

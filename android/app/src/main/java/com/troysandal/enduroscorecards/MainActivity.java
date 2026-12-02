@@ -1,4 +1,4 @@
-package com.troysandal.endurocomputer;
+package com.troysandal.enduroscorecards;
 
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;

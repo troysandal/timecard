@@ -1,13 +1,14 @@
-# Enduro Score Card
-An app to compute your Enduro scores.  Supports Time Keeping (AMA National & NEI Brand X) and Sprint Enduro.  Type or scan in your time cards then quickly verify times posted by the club to make sure no errors were made (unless they are your own 😀). Web app is live on [Github Pages](https://troysandal.github.io/timecard/).  This is a PWA so you can install it onto your iOS or Android device from the browser. 
+# Enduro Score Cards
+An app to compute your Enduro scores.  Supports Time Keeping (AMA National & NEI Brand X) and Sprint Enduros.  Type in your times then quickly verify times posted by the club to make sure no errors were made. Web app is live on [Github Pages](https://troysandal.github.io/timecard/).  This is a PWA so you can install it onto your iOS or Android device from the browser. 
 
 ## Roadmap
 - [X] Support [NETRA Brand X](https://www.netra.org/wp-content/uploads/2023/03/2023-NETRA-Enduro-Rules.pdf) scoring format
 - [X] More than one timecard
-- [X] [iOS] Scan timecard with camera
-- [ ] [Android] Scan timecard with camera
+- [X] Attach Score Card Photo
 - [ ] Restyle UI for native
 - [ ] Add to the Apple and Google Stores
+- [ ] iOS (DELAYED) Scan timecard with camera
+- [ ] Android (DELAYED)Scan timecard with camera
 
 ## Development
 This is a single page HTML/CSS/TypeScript/Svelte/Vite/Vitest/Cypress web app that runs as a Web page, PWA and Capacitor iOS and Android app. Everything was built with Node/NPM v26.
@@ -33,8 +34,8 @@ npx cypress open
 
 # Debug Capacitor App w/Live Reloading
 npm run build:cap:dev
-npx cap open [ios|android]
 npm run dev:cap   # http:/localhost:5174
+npx cap open [ios|android]
 
 # Deploy Web / PWA
 npm run build
@@ -45,7 +46,6 @@ git push origin main
 
 # Deploy to Capacitor
 npm run build:cap
-npx cap sync ios android
 
 # Open Native Projects
 npx cap open [ios|android]
@@ -61,6 +61,8 @@ npm run build:cap
 
 ## Time Card Scanner
 On-device time card scanning is done by a Capacitor plugin we built in [plugins/timecard-scanner](plugins/timecard-scanner/README.md), installed as an npm workspace. iOS requires iOS 26+, Android 8+ (SDK 24) for MLKit.
+
+Scanning is currently on hold until I can get ahold of some physical score card carbon copies to fine tune my sanning.  Accuracy so far is around 65% - not nearly good enough.
 
 ## PWA
 We still support PWA which means you need the openssl certificate trusted by your browser.  For iOS and Android simulators you need to add the cert.
