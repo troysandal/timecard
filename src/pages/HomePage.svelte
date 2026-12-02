@@ -92,7 +92,7 @@
     </div>
   </main>
 
-  <footer class="safe-bottom-edge shrink-0 bg-card border-t-2 border-foreground/10">
+  <footer class="flex justify-center items-center safe-bottom-edge shrink-0 bg-card border-t-2 border-foreground/10">
     <div class="px-4 py-2 flex justify-end">
       <button
         onclick={onAdd}
