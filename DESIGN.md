@@ -17,11 +17,10 @@ Rules for the mobile UI. Values (colors, sizes, radii) live in `src/app.css` and
 
 ## Fonts
 - Bundled locally in `src/assets/fonts` (latin subset, variable woff2, SIL OFL; licenses alongside). Never load fonts from a CDN: the app must work offline.
-- Nunito: headings (`h1`–`h3`, `.font-display`). Inter: body text and inputs. JetBrains Mono: scores and badges (`.mono`).
 - New font files must be added to the PWA precache (`woff2` is already in `workbox.globPatterns`).
 
 ## Numbers
-- Times and scores must not shift width as digits change. Inter's digits are proportional by default, so `tabular-nums` is applied on `body` and form controls. Nunito and JetBrains Mono digits are already fixed-width.
+- Times and scores must not shift width as digits change. Inter's digits are proportional by default, so `tabular-nums` is applied on `body` and form controls. JetBrains Mono digits are already fixed-width.
 - Do not change the `inputmode` logic in `NumberInput.svelte`; it is tuned for iOS and Android.
 
 ## Text scaling
