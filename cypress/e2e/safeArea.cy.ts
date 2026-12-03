@@ -84,16 +84,17 @@ describe('safe areas', () => {
   })
 
   for (const scheme of ['light', 'dark'] as const) {
-    it(`top inset band matches the page background in ${scheme} mode`, () => {
+    it(`top inset band matches the header in ${scheme} mode`, () => {
       // Regression: SafeAreaTop used to hard-code a light color, leaving a light strip
-      // behind the status bar in dark mode.
+      // behind the status bar in dark mode. The band uses the --header token so it
+      // blends into the title bar directly below it.
       setScheme(scheme)
       visitHome()
       applyInsets(NOTCH)
       cy.getBySel('safe-area-top').then(($s) => {
         const band = getComputedStyle($s[0]).backgroundColor
-        const page = getComputedStyle($s[0].ownerDocument.body).backgroundColor
-        expect(band).to.eq(page)
+        const header = getComputedStyle($s[0].ownerDocument.querySelector('header')!).backgroundColor
+        expect(band).to.eq(header)
       })
     })
   }
