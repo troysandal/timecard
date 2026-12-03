@@ -59,7 +59,7 @@
 
         <thead>
             <tr class="text-sm">
-                <th></th>
+                <th class="p-1 text-center align-bottom">Type</th>
                 <th class="p-1 text-center align-bottom"><span class="md:hidden">#</span><span class="hidden md:inline">Chk. #</span></th>
                 <th class="p-1 text-center align-bottom"><span class="md:hidden">Min</span><span class="hidden md:inline">Minute</span></th>
                 <th class="p-1 text-center align-bottom"><span class="md:hidden">Sec</span><span class="hidden md:inline">Second</span></th>
