@@ -12,9 +12,18 @@
         index: number,
         score: Score | undefined,
         onEnter: (index: number) => void,
-        autoFocus?: boolean
+        autoFocus?: boolean,
+        selected?: boolean,
+        onSelect?: (selected: boolean) => void
     }
-    let { check = $bindable(), index, score, onEnter = () => {}, autoFocus = false }: Props = $props();
+    let { check = $bindable(), index, score, onEnter = () => {}, autoFocus = false, selected = false, onSelect = () => {} }: Props = $props();
+
+    // A row is "selected" while focus is anywhere inside it; moving between its own inputs keeps it selected.
+    // Focus moving to the Delete button (marked data-keeps-selection) keeps the row selected too.
+    function onFocusOut(e: FocusEvent) {
+        const next = e.relatedTarget as HTMLElement | null
+        if (!(e.currentTarget as HTMLElement).contains(next) && !next?.closest('[data-keeps-selection]')) onSelect(false)
+    }
 
     function onEnterMinOrSec() {
         if (score && !score.invalid) {
@@ -120,7 +129,12 @@
     let strSeconds: string = $state(strValue(check.seconds));
 </script>
 
-<tr class={droppedRow} data-cy="tkr">   
+<tr
+    class="{droppedRow} {selected ? 'bg-muted' : ''}"
+    data-cy="tkr"
+    data-selected={selected ? '' : undefined}
+    onfocusin={() => onSelect(true)}
+    onfocusout={onFocusOut}>
     <td class="p-0 align-middle">
         <div class="size-touch md:size-12 flex items-center justify-center mx-auto">
             <button

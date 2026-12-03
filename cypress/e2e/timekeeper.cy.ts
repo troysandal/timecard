@@ -1,8 +1,9 @@
 /// <reference types="cypress" />
 
-import { saveAndExpectClean, rows } from './app_util'
+import { saveAndExpectClean, rows, answerConfirm } from './app_util'
 
 import {
+  addCheck,
   setSecret,
   addSecret,
   addKnown,
@@ -98,6 +99,48 @@ describe('Time Keeper Enduro', () => {
       setSecret(NaN)
       checkScore(1, 1, 0, false)
       saveAndExpectClean()
+    })
+  })
+
+  describe('Delete button', () => {
+    beforeEach(() => {
+      newTimeKeeper()
+    })
+
+    it('is disabled until a row input has focus, and highlights that row', () => {
+      cy.getBySel('delete-check').should('be.disabled')
+      cy.get('tbody tr').first().find('input').first().focus()
+      cy.getBySel('delete-check').should('be.enabled')
+      cy.get('tbody tr').first().should('have.attr', 'data-selected')
+      cy.get('tbody tr').first().find('input').first().blur()
+      cy.getBySel('delete-check').should('be.disabled')
+    })
+
+    it('stays enabled when focus moves to it from a row (keyboard path)', () => {
+      cy.get('tbody tr').first().find('input').first().focus()
+      cy.getBySel('delete-check').should('be.enabled').focus()
+      cy.getBySel('delete-check').should('be.enabled').and('have.focus')
+      cy.get('tbody tr').first().should('have.attr', 'data-selected')
+    })
+
+    it('deletes the focused row after confirming', () => {
+      cy.get('tbody tr').first().find('input').first().clear().type('11')
+      addCheck()
+      cy.get('tbody tr').eq(1).find('input').first().clear().type('22')
+      cy.getBySel('tkr').should('have.length', 2)
+      cy.get('tbody tr').first().find('input').first().focus()
+      cy.getBySel('delete-check').click()
+      answerConfirm(true)
+      cy.getBySel('tkr').should('have.length', 1)
+      cy.get('tbody tr').first().find('input').first().should('have.value', '22')
+      cy.getBySel('delete-check').should('be.disabled')
+    })
+
+    it('keeps the row when cancelled', () => {
+      cy.get('tbody tr').first().find('input').first().focus()
+      cy.getBySel('delete-check').click()
+      answerConfirm(false)
+      cy.getBySel('tkr').should('have.length', 1)
     })
   })
 

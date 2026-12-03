@@ -5,6 +5,7 @@
     import type { Checkpoint } from '../models/timekeeper'
     import { confirmDialog } from '../lib/dialogs.svelte'
     import plusSvg from '../assets/plus.svg?raw'
+    import trashSvg from '../assets/trash.svg?raw'
 
     interface Props { 
         viewModel: TimeKeeperViewModel; 
@@ -21,7 +22,36 @@
         confirmLabel: 'Reset',
         destructive: true,
       })) {
+        rawSelected = undefined
         viewModel.resetCard()
+      }
+    }
+
+    // The row that has focus; Delete in the bottom bar acts on it.
+    let rawSelected: number | undefined = $state()
+    const selectedIndex = $derived(rawSelected !== undefined && rawSelected < checkpoints.length ? rawSelected : undefined)
+    function onSelect(index: number, selected: boolean) {
+      if (selected) rawSelected = index
+      else if (rawSelected === index) rawSelected = undefined
+    }
+
+    async function onDeleteCheck() {
+      const index = selectedIndex
+      if (index === undefined) return
+      const check = checkpoints[index]!
+      const previous = document.activeElement as HTMLElement | null
+      if (await confirmDialog({
+        title: 'Delete check?',
+        message: `You sure you want to delete check ${index + 1}?`,
+        confirmLabel: 'Delete',
+        destructive: true,
+      })) {
+        rawSelected = undefined
+        viewModel.deleteCheck(check)
+      } else {
+        // A native dialog takes focus away; put it back where it was (the focused input, or the first input of the row).
+        if (previous?.closest('tbody')) previous.focus()
+        else document.querySelectorAll<HTMLInputElement>('tbody tr')[index]?.querySelector('input')?.focus()
       }
     }
 
@@ -59,7 +89,7 @@
         </thead>
         <tbody>
             {#each checkpoints as check, index (check)}
-                <TimeKeeperRow bind:check={checkpoints[index]!} score={scoreCard.checkScores[index]} {index} autoFocus={check === addedCheck} onEnter={onRowEnter} />
+                <TimeKeeperRow bind:check={checkpoints[index]!} score={scoreCard.checkScores[index]} {index} autoFocus={check === addedCheck} onEnter={onRowEnter} selected={index === selectedIndex} onSelect={(s) => onSelect(index, s)} />
             {/each}
         </tbody>
     </table>  
@@ -73,6 +103,20 @@
              hover:opacity-90 active:scale-95 transition"
     >
       {@html plusSvg}
+    </button>
+    <!-- pointerdown and mousedown are cancelled so tapping Delete doesn't blur the focused input (keeps the selection and the keyboard). -->
+    <button
+      data-cy="delete-check"
+      data-keeps-selection
+      aria-label="Delete check"
+      disabled={selectedIndex === undefined}
+      onpointerdown={(e) => e.preventDefault()}
+      onmousedown={(e) => e.preventDefault()}
+      onblur={(e) => { if (!(e.relatedTarget as HTMLElement | null)?.closest('tbody')) rawSelected = undefined }}
+      onclick={onDeleteCheck}
+      class="btn-trash text-sm font-medium disabled:text-muted-foreground disabled:opacity-50 transition"
+    >
+      {@html trashSvg}
     </button>
     <button
       onclick={onReset}
