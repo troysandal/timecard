@@ -83,7 +83,8 @@ export abstract class RaceViewModelBase<TRace extends Race> {
     }
   }
 
-  protected clearPhoto() {
+  /** Detaches the photo. The file itself is pruned when the race is saved. */
+  clearPhoto() {
     this.race.imagePath = undefined;
   }
 

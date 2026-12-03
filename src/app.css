@@ -212,6 +212,21 @@ html {
     }
   }
 }
+/* Outlined destructive icon button (trash.svg): Sprint's Delete test, the photo viewer's Delete.
+   Layered, so utilities on the element (disabled:, border-white/40, ...) still win. */
+@layer components {
+  .btn-trash {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--touch-target);
+    min-width: var(--touch-target);
+    padding-inline: 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--destructive);
+  }
+}
 /* Page transitions (lib/pageTransition.ts): Edit slides in from the right and back out. */
 @layer components {
   :root[data-nav] {

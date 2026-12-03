@@ -292,6 +292,15 @@ describe("TimeKeeperViewModel photo & scan", () => {
     expect(vm.isDirty).toBe(false)
   })
 
+  it('clearPhoto removes the photo and makes the race dirty', () => {
+    const vm = newVm()
+    vm.race.imagePath = "t/scans/a.jpg"
+    vm.save(() => {})
+    vm.clearPhoto()
+    expect(vm.race.imagePath).toBeUndefined()
+    expect(vm.isDirty).toBe(true)
+  })
+
   it('resetCard clears the photo', () => {
     const vm = newVm()
     vm.race.imagePath = "t/scans/a.jpg"

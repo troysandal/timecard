@@ -355,6 +355,35 @@ describe('Edit Page', () => {
       })
     })
 
+    describe(`${label}: photo viewer close and delete`, () => {
+      beforeEach(() => {
+        openRace([race])
+        cy.getBySel('view-photo').click()
+      })
+
+      it('closes with a round icon button', () => {
+        cy.getBySel('close-photo').should('have.attr', 'aria-label', 'Close').find('svg').should('exist')
+      })
+
+      it('keeps the photo when the delete confirm is cancelled', () => {
+        cy.getBySel('delete-photo').click()
+        answerConfirm(false)
+        cy.getBySel('photo-viewer').should('exist')
+        cy.getBySel('view-photo').should('exist')
+        expectClean()
+      })
+
+      it('removes the photo when the delete confirm is accepted', () => {
+        cy.getBySel('delete-photo').click()
+        answerConfirm(true)
+        cy.getBySel('photo-viewer').should('not.exist')
+        cy.getBySel('view-photo').should('not.exist')
+        expectDirty()
+        saveAndExpectClean()
+        cy.getBySel('view-photo').should('not.exist')
+      })
+    })
+
     describe(`${label}: photo viewer focus`, () => {
       beforeEach(() => {
         openRace([race])

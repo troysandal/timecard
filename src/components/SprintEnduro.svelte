@@ -96,8 +96,7 @@
       onmousedown={(e) => e.preventDefault()}
       onblur={(e) => { if (!(e.relatedTarget as HTMLElement | null)?.closest('tbody')) rawSelected = undefined }}
       onclick={onDeleteTest}
-      class="min-h-touch min-w-touch px-4 rounded-md border border-border text-sm font-medium flex items-center justify-center
-             text-destructive disabled:text-muted-foreground disabled:opacity-50 transition"
+      class="btn-trash text-sm font-medium disabled:text-muted-foreground disabled:opacity-50 transition"
     >
       {@html trashSvg}
     </button>

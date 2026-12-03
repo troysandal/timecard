@@ -2,14 +2,16 @@
   import { onMount } from 'svelte'
   import { imageUrl } from '../lib/photos'
   import Sheet from './Sheet.svelte'
+  import trashSvg from '../assets/trash.svg?raw'
 
   interface Props {
     imagePath: string;
     onClose: () => void;
     onRetake?: () => void;
+    onDelete: () => void;
   }
 
-  let { imagePath, onClose, onRetake }: Props = $props();
+  let { imagePath, onClose, onRetake, onDelete }: Props = $props();
   let src = $state('')
   let failed = $state(false)
 
@@ -19,6 +21,17 @@
 </script>
 
 <Sheet title="Scanned time card" size="full" tone="dark" dataCy="photo-viewer" {onClose}>
+  <button
+    onclick={onClose}
+    data-cy="close-photo"
+    data-autofocus
+    aria-label="Close"
+    class="absolute top-2 right-2 z-10 size-touch rounded-full bg-white/15 text-white flex items-center justify-center"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  </button>
   <div class="flex-1 min-h-0 flex items-center justify-center p-2">
     {#if failed}
       <p class="text-white text-sm">Photo not found.</p>
@@ -38,12 +51,12 @@
       </button>
     {/if}
     <button
-      onclick={onClose}
-      data-cy="close-photo"
-      data-autofocus
-      class="flex-1 min-h-touch px-4 rounded-md bg-white text-black text-sm font-medium"
+      onclick={onDelete}
+      data-cy="delete-photo"
+      aria-label="Delete photo"
+      class="btn-trash flex-1 border-white/40"
     >
-      Close
+      {@html trashSvg}
     </button>
   </div>
 </Sheet>
