@@ -45,7 +45,7 @@
 </script>
 
 <div class="flex flex-col h-full">
-  <div class="overflow-x-auto flex-1 overflow-y-auto overscroll-contain">
+  <div class="overflow-x-auto flex-1 overflow-y-auto overscroll-contain scroll-pt-8 md:scroll-pt-14">
     <table class="w-full">
         <colgroup>
         <col class="w-11 md:w-16"> <!-- Flag/Image -->
@@ -57,14 +57,14 @@
         <col class="w-11 md:w-16"> <!-- Drop Checkbox -->
         </colgroup>
 
-        <thead>
+        <thead class="sticky top-0 z-10 bg-card shadow-[inset_0_-1px_0_var(--color-border)]">
             <tr class="text-sm">
                 <th class="p-1 text-center align-bottom">Type</th>
                 <th class="p-1 text-center align-bottom"><span class="md:hidden">#</span><span class="hidden md:inline">Chk. #</span></th>
                 <th class="p-1 text-center align-bottom"><span class="md:hidden">Min</span><span class="hidden md:inline">Minute</span></th>
                 <th class="p-1 text-center align-bottom"><span class="md:hidden">Sec</span><span class="hidden md:inline">Second</span></th>
                 <th class="p-1 text-center align-bottom"><span class="md:hidden">Pts</span><span class="hidden md:inline">Points</span></th>
-                <th class="p-1 text-center align-bottom"><span class="md:hidden">E-Pts</span><span class="hidden md:inline">Emergency<br />Points</span></th>
+                <th class="p-1 text-center align-bottom"><span class="md:hidden whitespace-nowrap">E-Pts</span><span class="hidden md:inline">Emergency<br />Points</span></th>
                 <th class="p-1 text-center align-bottom">Drop</th>
             </tr>
         </thead>

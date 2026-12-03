@@ -30,10 +30,12 @@ export function keepFocusedVisible(margin = 8): void {
     // Measured fresh each time: scrolling an inner box moves the input.
     const inner = el.getBoundingClientRect()
     const outer = box.getBoundingClientRect()
-    if (inner.top >= outer.top + margin && inner.bottom <= outer.bottom - margin) continue
+    // A sticky header covers the top of the box; its height is declared as scroll-padding-top.
+    const top = outer.top + (parseFloat(getComputedStyle(box).scrollPaddingTop) || 0)
+    if (inner.top >= top + margin && inner.bottom <= outer.bottom - margin) continue
 
-    // Center it, so rows above and below stay visible for context.
-    const shift = inner.top + inner.height / 2 - (outer.top + outer.height / 2)
+    // Center it in the part below the header, so rows above and below stay visible for context.
+    const shift = inner.top + inner.height / 2 - (top + (outer.bottom - top) / 2)
     box.scrollTop += shift
   }
 }

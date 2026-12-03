@@ -214,6 +214,19 @@ describe('Time Keeper Enduro', () => {
       })
     })
 
+    it('keeps the column headers pinned while the rows scroll', () => {
+      for (let i = 0; i < 20; i++) cy.getBySel('add-check').first().click()
+      cy.get('thead').closest('div.overflow-y-auto').as('scroller').scrollTo('bottom')
+      cy.get('@scroller').then(($box) => {
+        const box = $box[0]!.getBoundingClientRect()
+        cy.get('thead').should(($head) => {
+          const head = $head[0]!.getBoundingClientRect()
+          expect(Math.abs(head.top - box.top)).to.be.lessThan(2)
+        })
+      })
+      cy.get('thead').should('be.visible')
+    })
+
     it('does not focus any row when reopening a saved race', () => {
       addSecret(17)
       saveAndExpectClean()

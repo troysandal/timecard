@@ -85,6 +85,12 @@ describe('text scaling', () => {
           expect($c[0].scrollWidth, 'table scrollWidth').to.be.at.most($c[0].clientWidth)
         })
 
+      // Header labels stay on one line (no "E-" / "Pts" split at the hyphen).
+      cy.get('thead th span:visible').each(($label) => {
+        const rects = $label[0]!.getClientRects()
+        expect(rects.length, `header "${$label.text()}" line boxes`).to.eq(1)
+      })
+
       // No clipped numbers in the editable cells.
       cy.get('tbody tr input:not([disabled]):not([type=checkbox])').each(($input) => {
         expect($input[0].scrollWidth, `input "${$input.val()}" scrollWidth`).to.be.at.most(
