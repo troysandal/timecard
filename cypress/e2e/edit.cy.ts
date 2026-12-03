@@ -339,6 +339,22 @@ describe('Edit Page', () => {
   ]
 
   photoKinds.forEach(({ label, race, add }) => {
+    describe(`${label}: photo button`, () => {
+      it('is a single icon button that opens the viewer when a photo is attached', () => {
+        openRace([race])
+        cy.getBySel('view-photo').find('svg').should('exist')
+        cy.contains('button', 'View').should('not.exist')
+        cy.getBySel('view-photo').click()
+        cy.getBySel('photo-viewer').should('exist')
+        // The browser has no camera, so there is nothing to retake with. Give canScan() (resolved in onMount) its
+        // turn first, as the scan button test does, so a late Retake would be caught.
+        if (!Cypress.expose('ENABLE_CARD_SCANNER')) {
+          cy.wait(100)
+          cy.getBySel('retake-photo').should('not.exist')
+        }
+      })
+    })
+
     describe(`${label}: photo viewer focus`, () => {
       beforeEach(() => {
         openRace([race])

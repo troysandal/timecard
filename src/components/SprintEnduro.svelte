@@ -1,14 +1,9 @@
 <script lang="ts">
-    import { onMount } from 'svelte'
+    import PhotoButton from './PhotoButton.svelte'
     import SprintTestRow from "./SprintTestRow.svelte"
     import type { SprintViewModel } from "../viewModels/viewModels.svelte"
     import type { SprintTestData } from "../models/race";
-    import { canScan } from '../lib/scanCard';
-    import PhotoViewerModal from './PhotoViewerModal.svelte';
     import { confirmDialog } from '../lib/dialogs.svelte'
-    import { onScanViewModel } from "../lib/scanCommon"
-    import { keepRowFocus } from '../lib/keepRowFocus'
-    import cameraSvg from '../assets/camera.svg?raw'
     import trashSvg from '../assets/trash.svg?raw'
 
     interface Props { 
@@ -18,9 +13,6 @@
     let {viewModel = $bindable()}: Props = $props()
 
     const tests = $derived(viewModel.race.timeCard.tests)
-    let scannerAvailable = $state(false);
-    let showPhoto = $state(false);
-    onMount(async () => { scannerAvailable = await canScan(); });
 
     // The test just added by the user; only its row grabs focus on mount.
     let addedTest: SprintTestData | undefined = $state()
@@ -47,10 +39,6 @@
         }
     }
     
-    async function onScan() {
-      showPhoto = await onScanViewModel(viewModel)
-    }
-
     async function onDeleteTest() {
       const index = selectedIndex
       if (index === undefined) return
@@ -120,32 +108,6 @@
     >
       Reset
     </button>
-    {#if scannerAvailable}
-    <button
-      onclick={onScan}
-      aria-label="Scan"
-      data-cy="scan-button"
-      class="flex-1 min-h-touch px-4 rounded-md border border-border text-sm font-medium flex items-center justify-center
-             text-muted-foreground hover:text-foreground hover:bg-muted active:scale-95 transition"
-    >
-      {@html cameraSvg}
-    </button>
-    {/if}
-    {#if viewModel.race.imagePath}
-    <!-- pointerdown and mousedown are cancelled so tapping View doesn't blur the focused row input; the sheet returns focus to it on close. -->
-    <button
-      data-cy="view-photo"
-      onpointerdown={keepRowFocus}
-      onmousedown={keepRowFocus}
-      onclick={() => { showPhoto = true }}
-      class="flex-1 min-h-touch px-4 rounded-md border border-border text-sm font-medium
-             text-muted-foreground hover:text-foreground hover:bg-muted active:scale-95 transition"
-    >
-      View
-    </button>
-    {/if}
+    <PhotoButton {viewModel} />
   </div>
 </div>
-{#if showPhoto && viewModel.race.imagePath}
-  <PhotoViewerModal imagePath={viewModel.race.imagePath} onClose={() => { showPhoto = false }} />
-{/if}

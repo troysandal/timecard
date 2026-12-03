@@ -6,9 +6,10 @@
   interface Props {
     imagePath: string;
     onClose: () => void;
+    onRetake?: () => void;
   }
 
-  let { imagePath, onClose }: Props = $props();
+  let { imagePath, onClose, onRetake }: Props = $props();
   let src = $state('')
   let failed = $state(false)
 
@@ -26,12 +27,23 @@
            onerror={() => { failed = true }} />
     {/if}
   </div>
-  <button
-    onclick={onClose}
-    data-cy="close-photo"
-    data-autofocus
-    class="m-3 min-h-touch px-4 rounded-md bg-white text-black text-sm font-medium"
-  >
-    Close
-  </button>
+  <div class="m-3 flex gap-2">
+    {#if onRetake}
+      <button
+        onclick={onRetake}
+        data-cy="retake-photo"
+        class="flex-1 min-h-touch px-4 rounded-md border border-white/40 text-white text-sm font-medium"
+      >
+        Retake
+      </button>
+    {/if}
+    <button
+      onclick={onClose}
+      data-cy="close-photo"
+      data-autofocus
+      class="flex-1 min-h-touch px-4 rounded-md bg-white text-black text-sm font-medium"
+    >
+      Close
+    </button>
+  </div>
 </Sheet>
