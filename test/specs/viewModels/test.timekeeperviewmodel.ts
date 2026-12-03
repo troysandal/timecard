@@ -292,6 +292,15 @@ describe("TimeKeeperViewModel photo & scan", () => {
     expect(vm.isDirty).toBe(false)
   })
 
+  it('clearPhoto removes the photo and makes the race dirty', () => {
+    const vm = newVm()
+    vm.race.imagePath = "t/scans/a.jpg"
+    vm.save(() => {})
+    vm.clearPhoto()
+    expect(vm.race.imagePath).toBeUndefined()
+    expect(vm.isDirty).toBe(true)
+  })
+
   it('resetCard clears the photo', () => {
     const vm = newVm()
     vm.race.imagePath = "t/scans/a.jpg"
@@ -316,6 +325,23 @@ describe("TimeKeeperViewModel photo & scan", () => {
     expect(await vm.scan()).toBe('applied')
     expect(vm.race.timeCard.checkpoints.length).toBeGreaterThan(0)
     expect(vm.race.imagePath).toBe('t/scans/a.jpg')
+  })
+
+  it('photo-only scan keeps the photo and leaves the checkpoints alone', async () => {
+    scanMock.mockResolvedValue({ status: 'photo', imagePath: 't/scans/p.jpg' })
+    const vm = newVm()
+    const before = JSON.parse(JSON.stringify(vm.race.timeCard.checkpoints))
+    expect(await vm.scan()).toBe('applied')
+    expect(vm.race.imagePath).toBe('t/scans/p.jpg')
+    expect(JSON.parse(JSON.stringify(vm.race.timeCard.checkpoints))).toEqual(before)
+    expect(deleteImage).not.toHaveBeenCalled()
+  })
+
+  it('scan reports unavailable (camera access denied)', async () => {
+    scanMock.mockResolvedValue({ status: 'unavailable' })
+    const vm = newVm()
+    expect(await vm.scan()).toBe('unavailable')
+    expect(vm.race.imagePath).toBeUndefined()
   })
 
   it('scan with no usable rows deletes the photo and changes nothing', async () => {

@@ -1,8 +1,9 @@
 /// <reference types="cypress" />
 
-import { saveAndExpectClean } from './app_util'
+import { saveAndExpectClean, rows, answerConfirm } from './app_util'
 
 import {
+  addCheck,
   setSecret,
   addSecret,
   addKnown,
@@ -36,10 +37,23 @@ describe('Time Keeper Enduro', () => {
       addKnown(17);          // #13
 
       checkScore(12, 16, 816, false)
+      // Per-row scores add up to the totals above
+      const sum = (cells: JQuery) =>
+        Cypress._.sumBy(cells.toArray(), (cell) => Number(cell.textContent))
+      cy.getBySel('row-points').should((cells) => expect(sum(cells)).to.eq(16))
+      cy.getBySel('row-epoints').should((cells) => expect(sum(cells)).to.eq(816))
 
       // Check that dropped emergencies drop epoints
       setDropped(12, true)
       checkScore(11, 12, 566, false)
+
+      // Dropped rows are struck through, in the inputs and the scores
+      cy.getBySel('tkr').eq(11).find('input').first()
+        .should('have.css', 'text-decoration-line', 'line-through')
+      cy.getBySel('tkr').eq(11).find('[data-cy=row-points]')
+        .should('have.css', 'text-decoration-line', 'line-through')
+      cy.getBySel('tkr').eq(9).find('input').first()
+        .should('have.css', 'text-decoration-line', 'none')
 
       // Check that < 15s early to known DQs
       addKnown(1)            // #14
@@ -88,13 +102,55 @@ describe('Time Keeper Enduro', () => {
     })
   })
 
+  describe('Delete button', () => {
+    beforeEach(() => {
+      newTimeKeeper()
+    })
+
+    it('is disabled until a row input has focus, and highlights that row', () => {
+      cy.getBySel('delete-check').should('be.disabled')
+      cy.get('tbody tr').first().find('input').first().focus()
+      cy.getBySel('delete-check').should('be.enabled')
+      cy.get('tbody tr').first().should('have.attr', 'data-selected')
+      cy.get('tbody tr').first().find('input').first().blur()
+      cy.getBySel('delete-check').should('be.disabled')
+    })
+
+    it('stays enabled when focus moves to it from a row (keyboard path)', () => {
+      cy.get('tbody tr').first().find('input').first().focus()
+      cy.getBySel('delete-check').should('be.enabled').focus()
+      cy.getBySel('delete-check').should('be.enabled').and('have.focus')
+      cy.get('tbody tr').first().should('have.attr', 'data-selected')
+    })
+
+    it('deletes the focused row after confirming', () => {
+      cy.get('tbody tr').first().find('input').first().clear().type('11')
+      addCheck()
+      cy.get('tbody tr').eq(1).find('input').first().clear().type('22')
+      cy.getBySel('tkr').should('have.length', 2)
+      cy.get('tbody tr').first().find('input').first().focus()
+      cy.getBySel('delete-check').click()
+      answerConfirm(true)
+      cy.getBySel('tkr').should('have.length', 1)
+      cy.get('tbody tr').first().find('input').first().should('have.value', '22')
+      cy.getBySel('delete-check').should('be.disabled')
+    })
+
+    it('keeps the row when cancelled', () => {
+      cy.get('tbody tr').first().find('input').first().focus()
+      cy.getBySel('delete-check').click()
+      answerConfirm(false)
+      cy.getBySel('tkr').should('have.length', 1)
+    })
+  })
+
   describe('Pressing Enter key in checkpoint', () => {
     beforeEach(() => {
       newTimeKeeper()
     })
 
     function verifyNumberOfChecks(expected: number) {
-      cy.get('[data-cy="tkr"]').its('length').should('eq', expected)
+      cy.getBySel('tkr').its('length').should('eq', expected)
     }
 
     it('does nothing when the last row is blank', () => {
@@ -149,6 +205,78 @@ describe('Time Keeper Enduro', () => {
       })
       verifyNumberOfChecks(2)
       saveAndExpectClean()
+    })
+  })
+  describe('Focus on add check', () => {
+    function noRowInputFocused() {
+      cy.getBySel('tkr').find('input:focus').should('not.exist')
+    }
+
+    beforeEach(() => {
+      newTimeKeeper()
+    })
+
+    it('does not focus a row when a new enduro opens; Add Check focuses the new row only', () => {
+      noRowInputFocused()
+      cy.getBySel('tkr').first().find('input').first().focus()
+      cy.getBySel('tkr').first().find('input').first().should('have.focus')
+
+      cy.getBySel('add-check').first().click()
+      cy.getBySel('tkr').should('have.length', 2)
+      cy.getBySel('tkr').last().find('input').first().should('have.focus')
+      cy.getBySel('tkr').first().find('input').first().should('not.have.focus')
+    })
+
+    describe('Flag tap keeps focus', () => {
+      const firstRow = () => cy.getBySel('tkr').first()
+      const flagButton = () => cy.getBySel('row-flag').first()
+      const flagSrc = () => flagButton().find('img').invoke('attr', 'src')
+      const rowInputs = () => firstRow().find('input:not([disabled]):not([type=checkbox])')
+
+      it('keeps focus in the minute input when the flag changes the type', () => {
+        rowInputs().first().focus()
+        flagSrc().then((before: string | undefined) => {
+          flagButton().click()
+          flagSrc().should('not.eq', before)
+        })
+        rowInputs().first().should('have.focus')
+      })
+
+      it('moves focus from seconds to minute when leaving Emergency', () => {
+        flagButton().click()                   // a new row is Secret -> Emergency
+        rowInputs().should('have.length', 2)
+        rowInputs().eq(1).focus()
+        flagButton().click()                   // -> Start
+        rowInputs().should('have.length', 1)
+        rowInputs().first().should('have.focus')
+      })
+
+      it('does not focus anything when nothing was focused', () => {
+        flagButton().click()
+        noRowInputFocused()
+      })
+    })
+
+    it('keeps the column headers pinned while the rows scroll', () => {
+      for (let i = 0; i < 20; i++) cy.getBySel('add-check').first().click()
+      cy.get('thead').closest('div.overflow-y-auto').as('scroller').scrollTo('bottom')
+      cy.get('@scroller').then(($box) => {
+        const box = $box[0]!.getBoundingClientRect()
+        cy.get('thead').should(($head) => {
+          const head = $head[0]!.getBoundingClientRect()
+          expect(Math.abs(head.top - box.top)).to.be.lessThan(2)
+        })
+      })
+      cy.get('thead').should('be.visible')
+    })
+
+    it('does not focus any row when reopening a saved race', () => {
+      addSecret(17)
+      saveAndExpectClean()
+      cy.go('back')
+      rows().first().find('[data-cy="race-edit"]').click()
+      cy.getBySel('tkr').should('have.length', 2)
+      noRowInputFocused()
     })
   })
 })

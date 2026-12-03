@@ -1,5 +1,5 @@
 {
-  "name": "enduro_timecard",
+  "name": "enduro-score-cards",
   "private": false,
   "version": "1.0.0",
   "author": "Troy Sandal",
@@ -13,7 +13,7 @@
   "scripts": {
     "dev": "vite --host",
     "dev:cap": "vite --host --mode capacitor --port 5174 --strictPort",
-    "compile": "tsc -p tsconfig.json --noEmit",
+    "compile": "tsc -b",
     "build": "vite build --base=/timecard/",
     "build:cap": "vite build --mode capacitor && npx cap sync",
     "build:cap:dev": "vite build --mode capacitor && CAP_DEV=true npx cap sync",
@@ -22,7 +22,8 @@
     "test": "vitest",
     "test:e2e": "npx cypress run",
     "test:coverage": "vitest run --coverage",
-    "cert": "openssl req -x509 -newkey rsa:4096 -keyout cert.key -out cert.crt -sha256 -days 365 -nodes -subj '/CN=localhost/O=TimeCard/OU=Development Team' -addext \"subjectAltName = DNS:localhost, IP:127.0.0.1, IP:::1, IP:10.0.2.2\""
+    "cert": "openssl req -x509 -newkey rsa:4096 -keyout cert.key -out cert.crt -sha256 -days 365 -nodes -subj '/CN=localhost/O=TimeCard/OU=Development Team' -addext \"subjectAltName = DNS:localhost, IP:127.0.0.1, IP:::1, IP:10.0.2.2\"",
+    "test:screenshots": "npx cypress run --spec cypress/e2e/screenshots.cy.ts --expose SCREENSHOTS=1"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
@@ -43,11 +44,17 @@
   "dependencies": {
     "@capacitor/android": "^8.6.0",
     "@capacitor/app": "^8.1.2",
+    "@capacitor/camera": "^8.2.6",
     "@capacitor/core": "^8.6.0",
+    "@capacitor/dialog": "^8.0.1",
     "@capacitor/filesystem": "^8.1.5",
     "@capacitor/ios": "^8.6.0",
+    "@capacitor/keyboard": "^8.0.6",
     "@tailwindcss/vite": "^4.3.3",
     "tailwindcss": "^4.3.3",
-    "timecard-scanner": "github:troysandal/timecard-scanner#v0.2.1"
+    "timecard-scanner": "github:troysandal/timecard-scanner#v0.7.0"
+  },
+  "allowScripts": {
+    "github:troysandal/timecard-scanner#f48cd21249d417b8a7c8c3101c65c8148b9a4aac": true
   }
 }

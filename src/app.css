@@ -1,13 +1,39 @@
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
 
+/* `short:` variant: a phone held sideways in a browser or PWA (native phones are locked to
+   portrait): under 500px tall AND at least 3:2 wide. The aspect ratio matters: a portrait phone
+   with the keyboard up is also under 500px tall (375x407 on an SE with the number pad) and must
+   keep the portrait layout. Landscape phones are 1.8:1 or wider; portrait-with-keyboard is
+   about 1:1. See DESIGN.md "Orientation and tablets". */
+@custom-variant short (@media (max-height: 500px) and (min-aspect-ratio: 3/2));
+
+/* Fonts are bundled (latin subset, variable) so they work offline. See DESIGN.md. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./assets/fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url('./assets/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
+}
 
 @theme inline {
+  /* min-h-touch, size-touch, ...: one source for the 44pt tap target (--touch-target below). */
+  --spacing-touch: var(--touch-target);
+  /* text-field: the same size as the text in a .field (--field-text below). */
+  --text-field: var(--field-text);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
-  --color-primary: var(--primary);
+  --color-header: var(--header);
+  --color-primary:var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -17,6 +43,10 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-border: var(--border);
   --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-time-keeper: var(--time-keeper);
+  --color-sprint: var(--sprint);
   --radius-md: var(--radius);
 }
 
@@ -25,6 +55,8 @@
   --foreground: #141413;
   --card: #FFFFFF;
   --card-foreground: #141413;
+  /* Title header band (Home and Edit): the card color in light, solid black in dark. */
+  --header: var(--card);
   --primary: #D4420A;
   --primary-foreground: #FFFFFF;
   --secondary: #EEECEA;
@@ -35,30 +67,280 @@
   --accent-foreground: #FFFFFF;
   --border: #DEDCD8;
   --ring: #D4420A;
+  /* Irreversible actions (Delete, Discard). Same red in both themes: white text on it passes contrast. */
+  --destructive: #DC2626;
+  --destructive-foreground: #FFFFFF;
+  /* Race-type identity colors: the type badge and the race picker share them. */
+  --time-keeper: #0A6ED4;
+  --sprint: #D4420A;
   --radius: 3px;
+  color-scheme: light dark; /* native controls and scrollbars follow the system theme */
+}
+
+/* Dark theme follows the system; there is no in-app override. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #121211;
+    --foreground: #F2F1EE;
+    --card: #1C1C1A;
+    --card-foreground: #F2F1EE;
+    --header: #000000;
+    --primary: #D4420A;
+    --primary-foreground: #FFFFFF;
+    --secondary: #2A2A27;
+    --secondary-foreground: #F2F1EE;
+    --muted: #2A2A27;
+    --muted-foreground: #A5A39E;
+    --accent: #D4420A;
+    --accent-foreground: #FFFFFF;
+    --border: #3A3936;
+    --ring: #FF7A45;
+  }
 }
 
 * {
   box-sizing: border-box;
 }
 
+/* Safe-area insets behind variables. Always use these, never env() directly: layouts
+   stay testable (Chrome's env() is always 0 inside Cypress's iframe, so tests override
+   the variables) and there is one place to change them. env() is real on iOS, in PWAs,
+   and on Android WebView 140+; older Android WebViews get native padding and 0 here. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
 .safe-top {
-  padding-top: max(0.75rem, env(safe-area-inset-top));
+  padding-top: max(0.75rem, var(--safe-top));
 }
 
 .safe-bottom {
-  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  padding-bottom: max(1rem, var(--safe-bottom));
+}
+
+/* Left/right insets: landscape notch and cutouts (iPad, Android). Zero on portrait phones. */
+.safe-x {
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+}
+
+/* Bottom inset only, for screens whose last element has no padding of its own
+   (keeps content clear of the iOS home indicator and Android gesture bar). */
+.safe-bottom-edge {
+  padding-bottom: var(--safe-bottom);
+}
+
+/* ---- Touch ----------------------------------------------------------------
+   Rules for every screen; see DESIGN.md "Touch". */
+
+:root {
+  /* Minimum tap target: 44pt (Apple HIG). Material asks for 48dp; 44 is the floor we hold to.
+     In rem so it grows with the text size. */
+  --touch-target: 2.75rem;
+  /* Form text. iOS zooms the page when focusing an input under 16px, and we no longer
+     block zoom with maximum-scale=1. Never go below 16px, even at 85% text scale. */
+  --field-text: max(16px, 1rem);
+}
+
+html {
+  /* No grey flash when tapping; every tappable thing has a pressed state instead (below). */
+  -webkit-tap-highlight-color: transparent;
+  /* Don't scroll-chain or pull-to-refresh the page from a drag in the app chrome. */
+  overscroll-behavior: none;
+}
+
+/* Inputs and selects are at least a tap target tall. */
+.field {
+  min-height: var(--touch-target);
+}
+
+/* Pressed feedback for everything tappable, on every screen. Hover (hover: hover devices
+   only, Tailwind 4 gates it) is a desktop extra, not the only feedback.
+   In the base layer so any utility class (transition-colors, active:scale-95, ...) still wins.
+   Uses `scale`, the property Tailwind 4's scale utilities set, so they replace this instead of
+   stacking with it. Selects open the OS picker and need no pressed state. */
+@layer base {
+  button,
+  [role='button'],
+  label:has(input[type='checkbox']) {
+    transition:
+      opacity 0.1s,
+      scale 0.1s;
+  }
+  button:not(:disabled):active,
+  [role='button']:active,
+  label:has(input[type='checkbox']):active {
+    opacity: 0.7;
+    scale: 0.97;
+  }
+}
+
+/* Sheets (components/Sheet.svelte). Layered, so utilities on the elements still win.
+   Motion is skipped for people who ask the OS to reduce it. */
+@layer components {
+  .sheet-backdrop {
+    animation: sheet-fade 0.15s ease-out;
+  }
+  .sheet-panel {
+    animation: sheet-up 0.2s ease-out;
+  }
+  @keyframes sheet-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes sheet-up {
+    from {
+      opacity: 0;
+      transform: translateY(1.5rem);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sheet-backdrop,
+    .sheet-panel {
+      animation: none;
+    }
+  }
+}
+/* Outlined destructive icon button (trash.svg): Sprint's Delete test, the photo viewer's Delete.
+   Layered, so utilities on the element (disabled:, border-white/40, ...) still win. */
+@layer components {
+  .btn-trash {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--touch-target);
+    min-width: var(--touch-target);
+    padding-inline: 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--destructive);
+  }
+}
+/* Page transitions (lib/pageTransition.ts): Edit slides in from the right and back out. */
+@layer components {
+  :root[data-nav] {
+    --nav-duration: 0.25s;
+  }
+  :root[data-nav]::view-transition-old(root),
+  :root[data-nav]::view-transition-new(root) {
+    animation-duration: var(--nav-duration);
+    animation-timing-function: ease-out;
+    animation-fill-mode: both;
+    mix-blend-mode: normal;
+  }
+  :root[data-nav='push']::view-transition-old(root) {
+    animation-name: nav-cover;
+  }
+  :root[data-nav='push']::view-transition-new(root) {
+    animation-name: nav-in-from-right;
+    z-index: 2;
+  }
+  :root[data-nav='pop']::view-transition-old(root) {
+    animation-name: nav-out-to-right;
+    z-index: 2;
+  }
+  :root[data-nav='pop']::view-transition-new(root) {
+    animation-name: nav-uncover;
+  }
+  @keyframes nav-in-from-right {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes nav-out-to-right {
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes nav-cover {
+    to {
+      transform: translateX(-20%);
+    }
+  }
+  @keyframes nav-uncover {
+    from {
+      transform: translateX(-20%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root[data-nav]::view-transition-old(root),
+    :root[data-nav]::view-transition-new(root) {
+      animation: none;
+    }
+  }
+}
+/* The page does not scroll behind an open sheet. */
+@layer base {
+  html.sheet-open {
+    overflow: hidden;
+  }
+}
+
+/* Keyboard focus ring for controls (not shown after a tap). Text fields keep .field:focus. */
+:where(button, select, a, [role='button'], input[type='checkbox']):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* On touch screens the app chrome is not text: no long-press callout or selection handles.
+   Inputs must stay selectable, or iOS can't focus or edit them. Desktop keeps selection. */
+@media (pointer: coarse) {
+  html {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input,
+  textarea,
+  select,
+  [contenteditable] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
+/* Full-screen layouts: exactly as tall as the visible area (set by lib/viewportHeight.ts),
+   so the iOS keyboard can never make the page taller than the screen and draggable. */
+.h-app {
+  height: var(--app-height, 100dvh);
+}
+
+/* No double-tap zoom anywhere (pan and pinch still work). Needed on the web and PWA;
+   native builds also lock the zoom in the viewport meta (vite.config.js). */
+html {
+  touch-action: manipulation;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: 'Inter', sans-serif;
+  font-family: 'Inter', system-ui, sans-serif;
+  /* Inter's digits are proportional by default; keep times and scores aligned.
+     JetBrains Mono digits are already fixed-width. */
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+}
+
+input, select, textarea {
+  font-variant-numeric: tabular-nums;
 }
 
 h1, h2, h3, .font-display {
-  font-family: 'Nunito', sans-serif;
+  font-family:  system-ui, sans-serif;
 }
 
 .field {
@@ -66,14 +348,20 @@ h1, h2, h3, .font-display {
   background-color: var(--background);
   border-radius: var(--radius);
   padding-inline: 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--field-text);
 }
 .field:focus {
   outline: 1px solid var(--ring);
 }
+/* For narrow table cells holding 2-3 digit numbers. Must be unlayered like
+   .field above, because Tailwind utilities (layered) can't override it. */
+.field-compact {
+  padding-inline: 0.125rem;
+  text-align: center;
+}
 
 .mono {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
 }
 
 /* Hide scrollbars by default, show on scroll */
@@ -88,36 +376,3 @@ h1, h2, h3, .font-display {
   background: var(--border);
   border-radius: 2px;
 }
-
-
-/* OLD STYLES */
-:root {
-  font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
-  font-size: 16px;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  -webkit-text-size-adjust: 100%;
-}
-
-input:disabled {
-  font-weight: bold;
-  color: black;
-  background-color: lightgray;
-  -webkit-text-fill-color: #000000;
-  opacity: 1; /* required on iOS */
-}
-
-/* Chrome, Safari, Edge, Opera */
-input::-webkit-outer-spin-button,
-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-/* Firefox */
-input[type=number] {
-  -moz-appearance: textfield;
-}
-

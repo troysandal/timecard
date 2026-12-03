@@ -3,7 +3,6 @@
 import {
   seedRace,
   visitHome,
-  setConfirm,
   rows,
   rowNames,
   addRace,
@@ -11,7 +10,9 @@ import {
   expectClean,
   expectDirty,
   saveAndExpectClean,
-  confirmCalls,
+  expectConfirm,
+  answerConfirm,
+  expectNoConfirm,
   UNSAVED_MSG,
 } from './app_util'
 
@@ -34,14 +35,32 @@ describe('Edit Page', () => {
   afterEach(() => {
     cy.location('hash').then((hash) => {
       if (!hash.startsWith('#/edit/')) return
-      setConfirm(true)
-      cy.go('back')
-      cy.location('hash').should('eq', '#/')
+      cy.get('body').then(($body) => {
+        // A dirty page asks before it lets go.
+        const dirty = $body.find('[data-cy=save-button].bg-primary').length > 0
+        cy.go('back')
+        if (dirty) answerConfirm(true)
+        cy.location('hash').should('eq', '#/')
+      })
     })
   })
 
   kinds.forEach(({ label, race, id, name, type }) => {
     const hash = `#/edit/${id}`
+
+    describe(`${label}: scan button`, () => {
+      // With VITE_ENABLE_CARD_SCANNER off, scanning is a native-only camera photo (canScan checks
+      // Capacitor.isNativePlatform), so the browser and PWA must not offer a button that can't work.
+      // With it on, canScan asks the plugin instead, so this assertion doesn't apply.
+      it('is not offered in the browser', function () {
+        if (Cypress.expose('ENABLE_CARD_SCANNER')) this.skip()
+        openRace([race])
+        // Reset renders right beside Scan; once it is there, canScan() (resolved in onMount) has had its turn.
+        cy.contains('button', 'Reset').should('be.visible')
+        cy.wait(100)
+        cy.getBySel('scan-button').should('not.exist')
+      })
+    })
 
     describe(`${label}: dirty indicator`, () => {
       it('is clean when a seeded race is opened', () => {
@@ -100,7 +119,7 @@ describe('Edit Page', () => {
         saveAndExpectClean()
         cy.getBySel('back-button').click()
         cy.location('hash').should('eq', '#/')
-        confirmCalls(0)
+        expectNoConfirm()
         rowNames().eq(0).should('contain.text', 'Saved Name')
       })
     })
@@ -111,16 +130,16 @@ describe('Edit Page', () => {
         cy.getBySel('back-button').click()
         cy.location('hash').should('eq', '#/')
         rows().should('have.length', 1)
-        confirmCalls(0)
+        expectNoConfirm()
       })
 
       it('stays on Edit when the discard confirm is declined', () => {
         openRace([race])
         rename('Unsaved')
-        setConfirm(false)
         cy.getBySel('back-button').click()
 
-        cy.get('@confirmStub').should('have.been.calledOnceWith', UNSAVED_MSG)
+        expectConfirm(UNSAVED_MSG)
+        answerConfirm(false)
         cy.location('hash').should('eq', hash)
         nameInput().should('have.value', 'Unsaved')
         expectDirty()
@@ -129,13 +148,13 @@ describe('Edit Page', () => {
       it('can still leave after declining once', () => {
         openRace([race])
         rename('Unsaved')
-        setConfirm(false)
         cy.getBySel('back-button').click()
+        answerConfirm(false)
         cy.location('hash').should('eq', hash)
 
-        setConfirm(true)
         cy.getBySel('back-button').click()
-        confirmCalls(2)
+        expectConfirm(UNSAVED_MSG)
+        answerConfirm(true)
         cy.location('hash').should('eq', '#/')
         rowNames().eq(0).should('contain.text', name)
       })
@@ -144,6 +163,7 @@ describe('Edit Page', () => {
         openRace([race])
         rename('Unsaved')
         cy.getBySel('back-button').click()
+        answerConfirm(true)
         cy.location('hash').should('eq', '#/')
         rowNames().eq(0).should('contain.text', name)
 
@@ -159,16 +179,16 @@ describe('Edit Page', () => {
         cy.go('back')
         cy.location('hash').should('eq', '#/')
         rows().should('have.length', 1)
-        confirmCalls(0)
+        expectNoConfirm()
       })
 
       it('stays on Edit when dirty and the confirm is declined', () => {
         openRace([race])
         rename('Unsaved')
-        setConfirm(false)
         cy.go('back')
 
-        cy.get('@confirmStub').should('have.been.calledOnceWith', UNSAVED_MSG)
+        expectConfirm(UNSAVED_MSG)
+        answerConfirm(false)
         cy.location('hash').should('eq', hash)
         nameInput().should('have.value', 'Unsaved')
         expectDirty()
@@ -179,8 +199,9 @@ describe('Edit Page', () => {
         rename('Unsaved')
         cy.go('back')
 
+        expectConfirm(UNSAVED_MSG)
+        answerConfirm(true)
         cy.location('hash').should('eq', '#/')
-        confirmCalls(1)
         rowNames().eq(0).should('contain.text', name)
         cy.reload()
         rowNames().eq(0).should('contain.text', name)
@@ -189,17 +210,36 @@ describe('Edit Page', () => {
       it('asks again on every back attempt after a decline', () => {
         openRace([race])
         rename('Unsaved')
-        setConfirm(false)
         cy.go('back')
+        expectConfirm(UNSAVED_MSG)
+        answerConfirm(false)
         cy.location('hash').should('eq', hash)
         cy.go('back')
+        expectConfirm(UNSAVED_MSG)
+        answerConfirm(false)
         cy.location('hash').should('eq', hash)
-        confirmCalls(2)
 
-        setConfirm(true)
         cy.go('back')
+        expectConfirm(UNSAVED_MSG)
+        answerConfirm(true)
         cy.location('hash').should('eq', '#/')
-        confirmCalls(3)
+      })
+
+      it('handles navigation one step at a time: a forward while the discard dialog is open waits for the answer', () => {
+        // The dialog is asynchronous, so a second popstate can arrive while it is open. If it were
+        // handled at once, answering Discard afterwards would blank the Edit page that the URL
+        // (now back on #/edit/...) says is showing.
+        openRace([race])
+        rename('Unsaved')
+        cy.go('back')
+        expectConfirm(UNSAVED_MSG)
+        cy.go('forward')
+        answerConfirm(true)
+
+        cy.location('hash').should('eq', hash)
+        nameInput().should('have.value', name)
+        expectClean()
+        expectNoConfirm()
       })
 
       it('does not ask after a save', () => {
@@ -208,7 +248,7 @@ describe('Edit Page', () => {
         saveAndExpectClean()
         cy.go('back')
         cy.location('hash').should('eq', '#/')
-        confirmCalls(0)
+        expectNoConfirm()
       })
 
       it('reopens the saved race on forward, clean', () => {
@@ -228,6 +268,7 @@ describe('Edit Page', () => {
         openRace([race])
         rename('Unsaved')
         cy.go('back')
+        answerConfirm(true)
         cy.location('hash').should('eq', '#/')
 
         cy.go('forward')
@@ -239,13 +280,13 @@ describe('Edit Page', () => {
       it('guards a deep linked Edit page too', () => {
         visitHome([race], hash)
         rename('Unsaved')
-        setConfirm(false)
         cy.go('back')
+        answerConfirm(false)
         cy.location('hash').should('eq', hash)
         nameInput().should('have.value', 'Unsaved')
 
-        setConfirm(true)
         cy.go('back')
+        answerConfirm(true)
         cy.location('hash').should('eq', '#/')
         rows().should('have.length', 1)
       })
@@ -289,12 +330,99 @@ describe('Edit Page', () => {
     })
   })
 
+  // Tapping View must not pull focus out of a row input, so closing the photo puts it back there.
+  // Row inputs only: the race details keep the default behaviour.
+  const withPhoto = (r: object) => ({ ...r, imagePath: 'x/scoreCard-1.jpeg' })
+  const photoKinds = [
+    { label: 'Time Keeper', race: withPhoto(TK), add: 'add-check' },
+    { label: 'Sprint', race: withPhoto(SP), add: 'add-test' },
+  ]
+
+  photoKinds.forEach(({ label, race, add }) => {
+    describe(`${label}: photo button`, () => {
+      it('is a single icon button that opens the viewer when a photo is attached', () => {
+        openRace([race])
+        cy.getBySel('view-photo').find('svg').should('exist')
+        cy.contains('button', 'View').should('not.exist')
+        cy.getBySel('view-photo').click()
+        cy.getBySel('photo-viewer').should('exist')
+        // The browser has no camera, so there is nothing to retake with. Give canScan() (resolved in onMount) its
+        // turn first, as the scan button test does, so a late Retake would be caught.
+        if (!Cypress.expose('ENABLE_CARD_SCANNER')) {
+          cy.wait(100)
+          cy.getBySel('retake-photo').should('not.exist')
+        }
+      })
+    })
+
+    describe(`${label}: photo viewer close and delete`, () => {
+      beforeEach(() => {
+        openRace([race])
+        cy.getBySel('view-photo').click()
+      })
+
+      it('closes with a round icon button', () => {
+        cy.getBySel('close-photo').should('have.attr', 'aria-label', 'Close').find('svg').should('exist')
+      })
+
+      it('keeps the photo when the delete confirm is cancelled', () => {
+        cy.getBySel('delete-photo').click()
+        answerConfirm(false)
+        cy.getBySel('photo-viewer').should('exist')
+        cy.getBySel('view-photo').should('exist')
+        expectClean()
+      })
+
+      it('removes the photo when the delete confirm is accepted', () => {
+        cy.getBySel('delete-photo').click()
+        answerConfirm(true)
+        cy.getBySel('photo-viewer').should('not.exist')
+        cy.getBySel('view-photo').should('not.exist')
+        expectDirty()
+        saveAndExpectClean()
+        cy.getBySel('view-photo').should('not.exist')
+      })
+    })
+
+    describe(`${label}: photo viewer focus`, () => {
+      beforeEach(() => {
+        openRace([race])
+        cy.getBySel(add).first().click()
+        // Adding a row focuses it; remember which input that is.
+        cy.focused().should('match', 'tbody input').then(($el) => cy.wrap($el).as('input'))
+      })
+
+      it('returns focus to the row input after Close', () => {
+        cy.getBySel('view-photo').click()
+        cy.getBySel('photo-viewer').should('exist')
+        cy.getBySel('close-photo').click()
+        cy.getBySel('photo-viewer').should('not.exist')
+        cy.focused().then(($f) => cy.get('@input').then(($el) => expect($f[0]).to.equal($el[0])))
+      })
+
+      it('returns focus to the row input after Escape', () => {
+        cy.getBySel('view-photo').click()
+        cy.get('body').type('{esc}')
+        cy.getBySel('photo-viewer').should('not.exist')
+        cy.focused().then(($f) => cy.get('@input').then(($el) => expect($f[0]).to.equal($el[0])))
+      })
+
+      it('does not take over focus when it was in the race details', () => {
+        nameInput().focus()
+        cy.getBySel('view-photo').click()
+        cy.getBySel('close-photo').click()
+        cy.focused().should('not.match', 'tbody input')
+      })
+    })
+  })
+
   describe('multiple races', () => {
     it('does not carry dirty state from a discarded race into the next one', () => {
       openRace([TK, SP], 0)
       rename('Unsaved')
       expectDirty()
       cy.getBySel('back-button').click()
+      answerConfirm(true)
       cy.location('hash').should('eq', '#/')
 
       rows().eq(1).find('[data-cy="race-edit"]').click()
@@ -305,7 +433,7 @@ describe('Edit Page', () => {
       // and leaving the clean race must not prompt
       cy.getBySel('back-button').click()
       cy.location('hash').should('eq', '#/')
-      confirmCalls(1)
+      expectNoConfirm()
     })
   })
 })

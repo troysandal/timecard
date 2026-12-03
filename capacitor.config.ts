@@ -21,8 +21,8 @@ function getLocalIp(): string {
 }
 
 const config: CapacitorConfig = {
-  appId: 'com.troysandal.endurocomputer',
-  appName: 'Enduro Time Card',
+  appId: 'com.troysandal.enduroscorecards',
+  appName: 'Enduro Score Cards',
   webDir: 'dist',
   ...(isDev && {
     server: {

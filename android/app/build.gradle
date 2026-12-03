@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "com.troysandal.endurocomputer"
+    namespace = "com.troysandal.enduroscorecards"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.troysandal.endurocomputer"
+        applicationId "com.troysandal.enduroscorecards"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

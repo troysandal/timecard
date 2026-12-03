@@ -2,25 +2,107 @@
 import { TimeCardScanner, type ScanResult } from 'timecard-scanner';
 import { CheckpointTypes, type Checkpoint } from "../models/timekeeper"
 import type { SprintTestData, SprintTestTimeData } from "../models/race"
-import { PHOTO_SCAN_DIRECTORY, scanFolder, toImagePath } from "./photos"
+import { PHOTO_DIRECTORY, scanFolder, toImagePath } from "./photos"
+import { Camera, CameraErrorCode } from '@capacitor/camera'
+import { Filesystem } from '@capacitor/filesystem';
+import { config } from "./env"
+import { Capacitor } from '@capacitor/core';
+
+/******************** Photo Capture (No OCR) *********************/
+
+async function ensurePermissions() {
+  let cam = await Camera.checkPermissions()
+  if (cam.camera === 'prompt' || cam.camera === 'prompt-with-rationale') {
+    cam = await Camera.requestPermissions({ permissions: ['camera'] })
+  }
+  // A prompt the user dismissed without answering leaves the state at 'prompt', so require a positive grant.
+  if (cam.camera !== 'granted' && cam.camera !== 'limited') throw new Error('Enable camera access in Settings')
+}
+
+/** True when `takePhoto` rejected because the user backed out (not because something broke). */
+function isCameraCancel(e: any): boolean {
+  return e?.code === CameraErrorCode.TakePhotoCancelled ||
+    e?.code === CameraErrorCode.EditPhotoCancelled ||
+    /cancel/i.test(e?.message ?? '') // older iOS rejects with only "User cancelled photos app"
+}
+
+/** True when the camera can't be used at all (access withdrawn, or no camera hardware). */
+function isCameraUnavailable(e: any): boolean {
+  return e?.code === CameraErrorCode.CameraPermissionDenied || e?.code === CameraErrorCode.NoCameraAvailable
+}
+
+async function ensureFolder(path: string) {
+  try {
+    await Filesystem.mkdir({ path, directory: PHOTO_DIRECTORY, recursive: true })
+  } catch (e: any) {
+    if (!/exist/i.test(e?.message ?? '')) throw e
+  }
+}
+
+/**
+ * Takes a photo with only @capacitor/camera and saves it under `folder` in PHOTO_DIRECTORY. A placeholder for
+ * TimeCardScanner.captureCard (no OCR) until we figure out if and how we can get table scanning working.
+ *
+ * Throws `{ code: 'UNAVAILABLE' }` when the camera can't be used (access denied or no camera) and
+ * `{ code: 'CANCELLED' }` when the user backs out of the camera. Any other camera or storage failure propagates as
+ * an ordinary error.
+ *
+ * @param folder Sub folder of PHOTO_DIRECTORY where the photo goes.
+ * @returns The saved photo's path, relative to PHOTO_DIRECTORY.
+ */
+async function takeAndSavePhoto(folder: string): Promise<string> {
+  try {
+    await ensurePermissions()
+  } catch {
+    throw { code: 'UNAVAILABLE' };
+  }
+
+  let photo
+  try {
+    photo = await Camera.takePhoto({
+      quality: 90,
+      editable: 'in-app',
+      correctOrientation: true,
+      includeMetadata: true,
+    })
+  } catch (e) {
+    if (isCameraCancel(e)) throw { code: 'CANCELLED' }
+    if (isCameraUnavailable(e)) throw { code: 'UNAVAILABLE' }
+    throw e
+  }
+  if (!photo.uri) throw new Error('Camera returned no photo')
+
+  const imagePath = `${folder}/scoreCard-${Date.now()}.${photo.metadata?.format ?? "jpeg"}`;
+  await ensureFolder(folder)
+  await Filesystem.copy({ from: photo.uri, to: imagePath, toDirectory: PHOTO_DIRECTORY })
+  return imagePath
+}
+
+/******************** Card Scan / OCR Core  *********************/
 
 export type ScanOutcome =
   | { status: 'ok'; result: ScanResult; imagePath: string }
+  | { status: 'photo'; imagePath: string } // photo only (scanner disabled): nothing to read
   | { status: 'cancelled' }
   | { status: 'no-table'; imagePath?: string } // photo taken, nothing readable
   | { status: 'unavailable' }
+  | { status: 'busy' } // the plugin was already capturing
   | { status: 'error'; message: string };
 
 export async function canScan(): Promise<boolean> {
-  return (await TimeCardScanner.isAvailable()).available;
+  if (config.enableScanner) {
+    return (await TimeCardScanner.isAvailable()).available;
+  } else {
+    return Promise.resolve(Capacitor.isNativePlatform());
+  }
 }
 
 export async function scanCard(id:string): Promise<ScanOutcome> {
   try {
-    const result = await TimeCardScanner.captureCard({
-      directory: PHOTO_SCAN_DIRECTORY,
-      folder: scanFolder(id), // created if missing; file name is generated
-    });
+    if (!config.enableScanner) {
+      return { status: 'photo', imagePath: await takeAndSavePhoto(scanFolder(id)) };
+    }
+    const result = await TimeCardScanner.captureCard({ directory: PHOTO_DIRECTORY, folder: scanFolder(id) });
     return { status: 'ok', result, imagePath: toImagePath(id, result.image.path) };
   } catch (e: any) {
     switch (e.code) {
@@ -28,6 +110,8 @@ export async function scanCard(id:string): Promise<ScanOutcome> {
         return { status: 'cancelled' }; // user backed out; not an error
       case 'UNAVAILABLE':
         return { status: 'unavailable' };
+      case 'BUSY':
+        return { status: 'busy' };
       case 'NO_TABLE':
         // The photo was saved; e.data.image.path / webPath point at it.
         const path: string | undefined = e.data?.image?.path;
@@ -109,8 +193,21 @@ export function parseSprintTime(...parts: string[]): SprintTestTimeData {
 }
 
 export function scanToSprintTests(rows: ScanRow[]): SprintTestData[] {
-  return trimTrailingEmptyRows(rows).map(r => ({
-    enter: parseSprintTime(r.c1 ?? ''),
-    exit: parseSprintTime(r.c2 ?? '', r.c3 ?? ''),
-  }))
+  const trimmed = trimTrailingEmptyRows(rows)
+    .map((row) => `${row.c1 ?? ''}:${row.c2 ?? ''}:${row.c3 ?? ''}`);
+  
+  // @todo - for odd rows, add second empty sprint time as NaNs
+  if ((trimmed.length % 2) !== 0) {
+    return []
+  }
+  
+  const result: SprintTestData[] = []
+  
+  for (let ix = 0 ; ix < trimmed.length ; ix = ix + 2) {
+    result.push({
+      enter: parseSprintTime(trimmed[ix]!),
+      exit: parseSprintTime(trimmed[ix + 1]!),
+    })
+  }
+  return result
 }

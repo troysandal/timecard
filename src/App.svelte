@@ -10,8 +10,12 @@
   import { onMount } from 'svelte'
   import { loadDB, saveDB } from './db/database'
   import { installAndroidBackButton } from './lib/backButton'
+  import { transitionPage } from './lib/pageTransition'
+  import ConfirmHost from './components/ConfirmHost.svelte'
+  import { confirmDialog } from './lib/dialogs.svelte'
   import { pruneRaceImages, deleteRaceImages } from './lib/photos'
   import { TimeCardScanner } from 'timecard-scanner';
+  import { config } from './lib/env'
 
   type Page = "home" | "sprint" | "timekeeper"
 
@@ -27,10 +31,16 @@
 
   // Only called from popstate, i.e. when leaving the Edit page via history.
   // editDirty can be stale after EditPage unmounts, so check page too.
-  const confirmLeave = () =>
+  const confirmLeave = async () =>
     page === 'home' ||
     !editDirty ||
-    window.confirm('You have unsaved changes. Are you sure you want to discard them?')
+    (await confirmDialog({
+      title: 'Discard changes?',
+      message: 'You have unsaved changes. Are you sure you want to discard them?',
+      confirmLabel: 'Discard',
+      cancelLabel: 'Keep editing',
+      destructive: true,
+    }))
 
   const showHome = () => {
     page = 'home'
@@ -50,20 +60,36 @@
     history.pushState({ page: 'edit', id }, '', editHash(id))
   }
 
+  // Navigation events are handled strictly one at a time, in order. The discard dialog is
+  // asynchronous (window.confirm used to block the page), so a second popstate can arrive while
+  // it is open; handling that at once would let the dialog's answer act on a page the history
+  // has already moved away from.
+  let popQueue: Promise<void> = Promise.resolve()
   const handlePopState = (event: PopStateEvent) => {
+    popQueue = popQueue.then(() => processPopState(event)).catch((error) => console.error(error))
+  }
+
+  const processPopState = async (event: PopStateEvent) => {
     const id: string | undefined = event.state?.id
     if (!id) {
       // Navigated to Home
       if (page === 'home') return
-      if (confirmLeave()) {
-        showHome()
-      } else {
+      // The dialog is asynchronous, and by the time it is answered a second popstate may
+      // already have taken us Home, so check again afterwards.
+      if (await confirmLeave()) {
+        const leavingId = editingId
+        await transitionPage('pop', showHome)
+        // Photos taken during a discarded edit were never saved; keep only the one the saved race points at.
+        if (leavingId) await pruneRaceImages(leavingId, items.find((i) => i.id === leavingId)?.imagePath)
+      } else if (editingId) {
         // popstate can't be cancelled, so put the Edit entry back
-        pushEdit(editingId!)
+        pushEdit(editingId)
       }
-    } else if (!showEdit(id)) {
+    } else if (!items.some((i) => i.id === id)) {
       history.replaceState({ page: 'home' }, '', '#/')
       showHome()
+    } else {
+      await transitionPage('push', () => showEdit(id))
     }
   }
 
@@ -73,7 +99,7 @@
     installAndroidBackButton()
 
     ;(async () => {
-      await TimeCardScanner.isAvailable()
+      if (config.enableScanner) await TimeCardScanner.isAvailable()
       const db = await loadDB()
       if (db) {
         items = (db as any).races as Race[];
@@ -117,6 +143,16 @@
   }
 
   const handleSelectType = async (type: RaceType) => {
+    if (opening) return
+    opening = true
+    try {
+      await createAndOpen(type)
+    } finally {
+      opening = false
+    }
+  }
+
+  const createAndOpen = async (type: RaceType) => {
     const id = Math.random().toString(36).slice(2)
     const name = `Untitled ${type === 'sprint' ? 'Sprint' : 'Time Keeper'}`
     const createdAt = new Date()
@@ -128,9 +164,11 @@
 
     items.push(newItem)
     await save()
-    showEdit(newItem.id)
     pushEdit(newItem.id)
-    showTypePicker = false
+    await transitionPage('push', () => {
+      showEdit(newItem.id)
+      showTypePicker = false
+    })
   }
 
   const pageForType = (type: RaceType) => {
@@ -140,16 +178,23 @@
     return "timekeeper"
   }
 
+  // True from the tap until the slide has swapped the page. The swap is no longer synchronous,
+  // so without this a double tap would push two history entries.
+  let opening = false
   const handleEdit = (id: string) => {
-    if (showEdit(id)) pushEdit(id)
+    if (opening || !items.some((i) => i.id === id)) return
+    opening = true
+    pushEdit(id)
+    transitionPage('push', () => showEdit(id))
+      .catch((error) => console.error(error))
+      .finally(() => { opening = false })
   }
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('Are you sure you want to delete this race?')) {
-      items = items.filter((i) => i.id !== id)
-      await save()
-      await deleteRaceImages(id)
-    }
+    // No confirm here: Home's long-press menu is already a deliberate second step.
+    items = items.filter((i) => i.id !== id)
+    await save()
+    await deleteRaceImages(id)
   }
 
   const handleSave = async (updated: Race) => {
@@ -186,6 +231,9 @@
 {:else}
   <p>Loading database...</p>
 {/if}
+
+<!-- The web confirm/alert dialog (native builds show the system dialog instead). -->
+<ConfirmHost />
 
 <style>
   :global(body) {

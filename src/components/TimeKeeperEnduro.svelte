@@ -1,9 +1,11 @@
 <script lang="ts">
-    import { onMount } from 'svelte'
+    import PhotoButton from './PhotoButton.svelte'
     import TimeKeeperRow from "../components/TimeKeeperRow.svelte";
     import { TimeKeeperViewModel } from "../viewModels/viewModels.svelte"
-    import { canScan } from '../lib/scanCard';
-    import PhotoViewerModal from './PhotoViewerModal.svelte';
+    import type { Checkpoint } from '../models/timekeeper'
+    import { confirmDialog } from '../lib/dialogs.svelte'
+    import plusSvg from '../assets/plus.svg?raw'
+    import trashSvg from '../assets/trash.svg?raw'
 
     interface Props { 
         viewModel: TimeKeeperViewModel; 
@@ -12,60 +14,82 @@
     let {viewModel = $bindable()}: Props = $props()
 
     const checkpoints = $derived(viewModel.race.timeCard.checkpoints)
-    let available = $state(false);
-    let showPhoto = $state(false);
-    onMount(async () => { available = await canScan(); });
 
-    function onReset() {
-      if (window.confirm('Are you sure you want to reset the time card?')) {
+    async function onReset() {
+      if (await confirmDialog({
+        title: 'Reset score card?',
+        message: 'Are you sure you want to reset the score card?',
+        confirmLabel: 'Reset',
+        destructive: true,
+      })) {
+        rawSelected = undefined
         viewModel.resetCard()
       }
     }
 
-    async function onScan() {
-      if (!window.confirm("Warning - This will replace the contents of your time card - are you sure?")) {
-        return 
-      }
-      const result = await viewModel.scan()
-      if (result === "applied") {
-        window.alert("Scan Complete - WARNING - Double check time card, AI can make mistakes.")
-      } else if (result === "empty") {
-        window.alert("No checkpoints found in scan.")
-      } else if (result === "failed") {
-        window.alert("Sorry, the scan failed, please try again.")
+    // The row that has focus; Delete in the bottom bar acts on it.
+    let rawSelected: number | undefined = $state()
+    const selectedIndex = $derived(rawSelected !== undefined && rawSelected < checkpoints.length ? rawSelected : undefined)
+    function onSelect(index: number, selected: boolean) {
+      if (selected) rawSelected = index
+      else if (rawSelected === index) rawSelected = undefined
+    }
+
+    async function onDeleteCheck() {
+      const index = selectedIndex
+      if (index === undefined) return
+      const check = checkpoints[index]!
+      const previous = document.activeElement as HTMLElement | null
+      if (await confirmDialog({
+        title: 'Delete check?',
+        message: `You sure you want to delete check ${index + 1}?`,
+        confirmLabel: 'Delete',
+        destructive: true,
+      })) {
+        rawSelected = undefined
+        viewModel.deleteCheck(check)
+      } else {
+        // A native dialog takes focus away; put it back where it was (the focused input, or the first input of the row).
+        if (previous?.closest('tbody')) previous.focus()
+        else document.querySelectorAll<HTMLInputElement>('tbody tr')[index]?.querySelector('input')?.focus()
       }
     }
-    
+
+    // The checkpoint just added by the user; only its row grabs focus on mount.
+    let addedCheck: Checkpoint | undefined = $state()
+    function addCheck() { addedCheck = viewModel.addCheck() }
+    function onRowEnter(i: number) { addedCheck = viewModel.rowEntered(i) ?? addedCheck }
+
     let scoreCard = $derived(viewModel.score.scoreCard)
 </script>
 
 <div class="flex flex-col h-full">
-  <div class="overflow-x-auto flex-1 overflow-y-auto">
-    <table class="w-full text-sm min-w-[320px]">
+  <div class="overflow-x-auto flex-1 overflow-y-auto overscroll-contain scroll-pt-8 md:scroll-pt-14">
+    <table class="w-full">
         <colgroup>
-        <col class="w-8 md:w-16"> <!-- Flag/Image -->
-        <col class="w-8 md:w-12"> <!-- Chk. # -->
-        <col class="w-12 md:w-20"> <!-- Minute Input -->
-        <col class="w-12 md:w-20"> <!-- Second Input -->
-        <col class="w-12 md:w-20"> <!-- Points Input -->
-        <col class="w-12 md:w-24"> <!-- Emergency Points -->
-        <col class="w-12 md:w-16"> <!-- Drop Checkbox -->
+        <col class="w-11 md:w-16"> <!-- Flag/Image -->
+        <col class="w-6 md:w-12"> <!-- Chk. # -->
+        <col class="w-11 md:w-20"> <!-- Minute Input -->
+        <col class="w-11 md:w-20"> <!-- Second Input -->
+        <col class="w-10 md:w-20"> <!-- Points Input -->
+        <col class="w-10 md:w-24"> <!-- Emergency Points -->
+        <col class="w-11 md:w-16"> <!-- Drop Checkbox -->
         </colgroup>
 
-        <thead>
-            <tr>
-                <th></th>
+        <thead class="sticky top-0 z-10 bg-card shadow-[inset_0_-1px_0_var(--color-border)]">
+            <tr class="text-sm">
+                <th class="p-1 text-center align-bottom">Type</th>
                 <th class="p-1 text-center align-bottom"><span class="md:hidden">#</span><span class="hidden md:inline">Chk. #</span></th>
                 <th class="p-1 text-center align-bottom"><span class="md:hidden">Min</span><span class="hidden md:inline">Minute</span></th>
                 <th class="p-1 text-center align-bottom"><span class="md:hidden">Sec</span><span class="hidden md:inline">Second</span></th>
                 <th class="p-1 text-center align-bottom"><span class="md:hidden">Pts</span><span class="hidden md:inline">Points</span></th>
-                <th class="p-1 text-center align-bottom"><span class="md:hidden">Emrg<br />Pts</span><span class="hidden md:inline">Emergency<br />Points</span></th>
+                <th class="p-1 text-center align-bottom"><span class="md:hidden whitespace-nowrap">E-Pts</span><span class="hidden md:inline">Emergency<br />Points</span></th>
                 <th class="p-1 text-center align-bottom">Drop</th>
             </tr>
         </thead>
         <tbody>
             {#each checkpoints as check, index (check)}
-                <TimeKeeperRow bind:check={checkpoints[index]!} score={scoreCard.checkScores[index]} {index} onEnter={(i: number) => viewModel.rowEntered(i)} />
+                <TimeKeeperRow bind:check={checkpoints[index]!} score={scoreCard.checkScores[index]} {index} autoFocus={check === addedCheck} onEnter={onRowEnter} selected={index === selectedIndex} onSelect={(s) => onSelect(index, s)} />
             {/each}
         </tbody>
     </table>  
@@ -73,40 +97,34 @@
   <div class="border-t border-border px-3 py-3 flex gap-2">
     <button
       data-cy="add-check"
-      onclick={() => viewModel.addCheck()}
-      class="flex-1 min-h-11 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium
+      onclick={addCheck}
+      aria-label="Add check"
+      class="flex-1 min-h-touch px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium flex items-center justify-center
              hover:opacity-90 active:scale-95 transition"
     >
-      Add Check
+      {@html plusSvg}
+    </button>
+    <!-- pointerdown and mousedown are cancelled so tapping Delete doesn't blur the focused input (keeps the selection and the keyboard). -->
+    <button
+      data-cy="delete-check"
+      data-keeps-selection
+      aria-label="Delete check"
+      disabled={selectedIndex === undefined}
+      onpointerdown={(e) => e.preventDefault()}
+      onmousedown={(e) => e.preventDefault()}
+      onblur={(e) => { if (!(e.relatedTarget as HTMLElement | null)?.closest('tbody')) rawSelected = undefined }}
+      onclick={onDeleteCheck}
+      class="btn-trash text-sm font-medium disabled:text-muted-foreground disabled:opacity-50 transition"
+    >
+      {@html trashSvg}
     </button>
     <button
       onclick={onReset}
-      class="flex-1 min-h-11 px-4 rounded-md border border-border text-sm font-medium
+      class="flex-1 min-h-touch px-4 rounded-md border border-border text-sm font-medium
              text-muted-foreground hover:text-foreground hover:bg-muted active:scale-95 transition"
     >
       Reset
     </button>
-    {#if available}
-    <button
-      onclick={onScan}
-      class="flex-1 min-h-11 px-4 rounded-md border border-border text-sm font-medium
-             text-muted-foreground hover:text-foreground hover:bg-muted active:scale-95 transition"
-    >
-      Scan
-    </button>
-    {/if}
-    {#if viewModel.race.imagePath}
-    <button
-      data-cy="view-photo"
-      onclick={() => { showPhoto = true }}
-      class="flex-1 min-h-11 px-4 rounded-md border border-border text-sm font-medium
-             text-muted-foreground hover:text-foreground hover:bg-muted active:scale-95 transition"
-    >
-      View
-    </button>
-    {/if}
+    <PhotoButton {viewModel} />
   </div>
 </div>
-{#if showPhoto && viewModel.race.imagePath}
-  <PhotoViewerModal imagePath={viewModel.race.imagePath} onClose={() => { showPhoto = false }} />
-{/if}

@@ -1,6 +1,6 @@
 /// <reference types="cypress" />
 
-import { visitHome, addRace, confirmCalls, expectClean, saveAndExpectClean } from './app_util'
+import { visitHome, addRace, answerConfirm, expectClean, saveAndExpectClean, rows } from './app_util'
 
 describe('Sprint Enduro', () => {
   function verifyNumberOfChecks(expected: number) {
@@ -22,9 +22,10 @@ describe('Sprint Enduro', () => {
       })
     }
 
-    function deleteTest(index: number, callCount: number = 1) {
-      cy.get('td button').eq(index).click()
-      confirmCalls(callCount)
+    function deleteTest(index: number) {
+      cy.get('tbody tr').eq(index).find('input.enterTime').eq(0).focus()
+      cy.getBySel('delete-test').click()
+      answerConfirm(true)
     }
 
     function checkScore(expected: string) {
@@ -92,12 +93,44 @@ describe('Sprint Enduro', () => {
       createTest('03:00:00', '03:30:00')
 
       checkScore('01:05:00')
-      deleteTest(1, 2)
+      deleteTest(1)
       checkScore('00:50:00')
       saveAndExpectClean()
     })
   })
   
+  describe('Delete button', () => {
+    beforeEach(() => {
+      visitHome()
+      addRace('sprint')
+    })
+
+    it('is disabled until a row input has focus, and highlights that row', () => {
+      cy.getBySel('delete-test').should('be.disabled')
+      cy.get('tbody tr').first().find('input.exitTime').eq(1).focus()
+      cy.getBySel('delete-test').should('be.enabled')
+      cy.get('tbody tr').first().should('have.attr', 'data-selected')
+      cy.get('tbody tr').first().find('input.enterTime').eq(0).focus()
+      cy.getBySel('delete-test').should('be.enabled')
+      cy.get('tbody tr').first().find('input.enterTime').eq(0).blur()
+      cy.getBySel('delete-test').should('be.disabled')
+    })
+
+    it('stays enabled when focus moves to it from a row (keyboard path)', () => {
+      cy.get('tbody tr').first().find('input.exitTime').eq(2).focus()
+      cy.getBySel('delete-test').should('be.enabled').focus()
+      cy.getBySel('delete-test').should('be.enabled').and('have.focus')
+      cy.get('tbody tr').first().should('have.attr', 'data-selected')
+    })
+
+    it('keeps the row when cancelled', () => {
+      cy.get('tbody tr').first().find('input.enterTime').eq(0).focus()
+      cy.getBySel('delete-test').click()
+      answerConfirm(false)
+      verifyNumberOfChecks(1)
+    })
+  })
+
   describe('Pressing Enter key in checkpoint', () => {
     function fillTime(selector: string, time: string) {
       const fragments = time.split(':')
@@ -163,6 +196,42 @@ describe('Sprint Enduro', () => {
       })
       verifyNumberOfChecks(2)
       saveAndExpectClean()
+    })
+  })
+  describe('Focus on add test', () => {
+    function noRowInputFocused() {
+      cy.get('tbody input:focus').should('not.exist')
+    }
+
+    beforeEach(() => {
+      visitHome()
+      addRace('sprint')
+      expectClean()
+    })
+
+    it('does not focus a row on a new sprint; Add Test focuses the new row only', () => {
+      noRowInputFocused()
+      cy.get('tbody tr').first().find('input.enterTime').eq(0).focus()
+      cy.get('tbody tr').first().find('input.enterTime').eq(0).should('have.focus')
+
+      cy.getBySel('add-test').first().click()
+      verifyNumberOfChecks(2)
+      cy.get('tbody tr').last().find('input.enterTime').eq(0).should('have.focus')
+      cy.get('tbody tr').first().find('input.enterTime').eq(0).should('not.have.focus')
+    })
+
+    it('does not move focus when reopening a saved, filled-in sprint', () => {
+      cy.get('tbody tr:last-child').within(() => {
+        ;['enterTime', 'exitTime'].forEach((cls, i) => {
+          const t = i === 0 ? ['09', '18', '00'] : ['09', '47', '19']
+          t.forEach((v, ix) => cy.get(`input.${cls}`).eq(ix).clear().type(v))
+        })
+      })
+      saveAndExpectClean()
+      cy.go('back')
+      rows().first().find('[data-cy="race-edit"]').click()
+      verifyNumberOfChecks(1)
+      noRowInputFocused()
     })
   })
 })

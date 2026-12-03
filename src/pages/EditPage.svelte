@@ -6,8 +6,13 @@
   import SprintEnduro from "../components/SprintEnduro.svelte"
   import TimeKeeperFooter from "../components/TimeKeeperFooter.svelte"
   import SprintFooter from "../components/SprintFooter.svelte"
+  import ScanProgressSheet from "../components/ScanProgressSheet.svelte"
   import { type Race } from "../models/race"
   import { createViewModel } from "../viewModels/viewModels.svelte"
+  import { keyboardState } from "../lib/keyboardState.svelte"
+  import { keepFocusedVisible } from "../lib/keepFocusedVisible"
+  import { tick } from "svelte"
+  import { config } from "../lib/env"
 
   interface Props {
     race: Race;
@@ -26,14 +31,50 @@
   function handleSave() {
     viewModel.save(onSave)
   }
+
+  // Keyboard up (time keeper and sprint): the score footer gives up its space, and so does
+  // the details panel, but only while the focus is in the list. Name, Rider Minute and
+  // Format live in that panel, so it must stay while one of them is focused.
+  // Hidden with CSS, not removed, so no component state is lost.
+  // listFocused is read from wherever focus lands next. Don't pair it with the list's focusout:
+  // sheets render inside the list, and WebKit fires no focusout when a focused element is removed.
+  let listSection: HTMLElement | undefined = $state()
+  let listFocused = $state(false)
+  const hideSummary = $derived(keyboardState.open)
+  const hideDetails = $derived(keyboardState.open && listFocused)
+
+  // The layout changes when the keyboard comes and goes (viewport height, collapsed panels),
+  // which can leave the tapped input out of view: put it back. Again on each resize while
+  // the keyboard is up, because the web view settles in steps.
+  $effect(() => {
+    keyboardState.open
+    tick().then(keepFocusedVisible)
+  })
+  $effect(() => {
+    if (!keyboardState.open) return
+    const settle = () => keepFocusedVisible()
+    window.addEventListener("resize", settle)
+    window.visualViewport?.addEventListener("resize", settle)
+    return () => {
+      window.removeEventListener("resize", settle)
+      window.visualViewport?.removeEventListener("resize", settle)
+    }
+  })
 </script>
 
-<div class="h-screen flex flex-col bg-background max-w-2xl w-full mx-auto overflow-hidden">
-  <SafeAreaTop color="#F6F5F2" />
-  <EditHeader {viewModel} {onBack} onSave={handleSave} />
-  <RaceDetails bind:race={viewModel.race} />
+<svelte:document onfocusin={(e) => (listFocused = !!listSection?.contains(e.target as Node))} />
 
-  <section class="flex-1 overflow-hidden border-b border-border bg-card">
+<div class="h-app flex flex-col bg-background max-w-2xl w-full mx-auto overflow-hidden short:overflow-y-auto safe-x">
+  <SafeAreaTop color="var(--header)" />
+  <EditHeader {viewModel} {onBack} onSave={handleSave} />
+  <div class="shrink-0" class:hidden={hideDetails} data-cy="race-details-wrap">
+    <RaceDetails bind:race={viewModel.race} />
+  </div>
+
+  <section
+    bind:this={listSection}
+    class="flex-1 overflow-hidden border-b border-border bg-card short:flex-none short:h-96"
+  >
     {#if viewModel.kind === "time_keeper"}
       <TimeKeeperEnduro bind:viewModel={viewModel} />
     {:else if viewModel.kind === "sprint"}
@@ -41,7 +82,11 @@
     {/if}
   </section>
 
-  <section class="safe-bottom shrink-0 bg-card border-t-2 border-foreground/10 px-4 pt-4">
+  <section
+    class="safe-bottom shrink-0 bg-card border-t-2 border-foreground/10 px-4 pt-4"
+    class:hidden={hideSummary}
+    data-cy="summary"
+  >
     <p class="hidden md:block text-xs text-muted-foreground uppercase tracking-wider mb-3 font-600">Summary</p>
     {#if viewModel.kind === "time_keeper"}
       <TimeKeeperFooter {viewModel} />
@@ -50,3 +95,7 @@
     {/if}
   </section>
 </div>
+
+{#if config.enableScanner && viewModel.scanning}
+  <ScanProgressSheet onCancel={() => viewModel.cancelScan()} />
+{/if}
