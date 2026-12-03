@@ -23,7 +23,7 @@
   <button
     onclick={onBack}
     data-cy="back-button"
-    class="shrink-0 flex items-center gap-1.5 min-h-touch px-3 font-medium hover:text-foreground transition-colors bg-secondary text-secondary-foreground"
+    class="shrink-0 flex items-center gap-1.5 min-h-touch px-3 rounded-md font-medium hover:text-foreground transition-colors bg-secondary text-secondary-foreground"
     aria-label="Go back"
   >
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -34,8 +34,7 @@
   <button
     onclick={onSave}
     data-cy="save-button"
-    class="shrink-0 flex items-center gap-1.5 text-sm font-medium min-h-touch px-3 transition-all {dirtyClass}"
-    style="borderRadius: 'var(--radius)'"
+    class="shrink-0 flex items-center gap-1.5 text-sm font-medium min-h-touch px-3 rounded-md transition-all {dirtyClass}"
   >
   {#if !isDirty}
       <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
