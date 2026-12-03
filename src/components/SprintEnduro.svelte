@@ -5,6 +5,7 @@
     import type { SprintTestData } from "../models/race";
     import { confirmDialog } from '../lib/dialogs.svelte'
     import trashSvg from '../assets/trash.svg?raw'
+    import plusSvg from '../assets/plus.svg?raw'
 
     interface Props { 
         viewModel: SprintViewModel; 
@@ -81,10 +82,11 @@
     <button
       data-cy="add-test"
       onclick={addTest}
-      class="flex-1 min-h-touch px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium
+      aria-label="Add test"
+      class="flex-1 min-h-touch px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium flex items-center justify-center
              hover:opacity-90 active:scale-95 transition"
     >
-      Add Test
+      {@html plusSvg}
     </button>
     <!-- pointerdown and mousedown are cancelled so tapping Delete doesn't blur the focused input (keeps the selection and the keyboard). -->
     <button

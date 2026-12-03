@@ -4,6 +4,7 @@
     import { TimeKeeperViewModel } from "../viewModels/viewModels.svelte"
     import type { Checkpoint } from '../models/timekeeper'
     import { confirmDialog } from '../lib/dialogs.svelte'
+    import plusSvg from '../assets/plus.svg?raw'
 
     interface Props { 
         viewModel: TimeKeeperViewModel; 
@@ -67,10 +68,11 @@
     <button
       data-cy="add-check"
       onclick={addCheck}
-      class="flex-1 min-h-touch px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium
+      aria-label="Add check"
+      class="flex-1 min-h-touch px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium flex items-center justify-center
              hover:opacity-90 active:scale-95 transition"
     >
-      Add Check
+      {@html plusSvg}
     </button>
     <button
       onclick={onReset}
