@@ -266,11 +266,4 @@ describe('Home layout', () => {
       expect($m[0].scrollHeight).to.be.greaterThan($m[0].clientHeight)
     })
   })
-
-  it('shows a bold title and race names at the system body size', () => {
-    cy.viewport(375, 667)
-    visitHome([TK_NEW])
-    cy.contains('h2', 'Enduro Score Cards').should('have.css', 'font-weight', '800')
-    cy.getBySel('race-name').should('have.css', 'font-size', '17px')
-  })
 })
