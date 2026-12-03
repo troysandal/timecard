@@ -70,9 +70,10 @@
   /* Irreversible actions (Delete, Discard). Same red in both themes: white text on it passes contrast. */
   --destructive: #DC2626;
   --destructive-foreground: #FFFFFF;
-  /* Race-type identity colors: the type badge and the race picker share them. */
+  /* Race-type identity colors: the type badge and the race picker share them.
+     Dark mode uses lighter versions (and a stronger tint, see raceTypeStyle.ts) to keep 4.5:1 text contrast. */
   --time-keeper: #0A6ED4;
-  --sprint: #D4420A;
+  --sprint: #167C3A;
   --radius: 3px;
   color-scheme: light dark; /* native controls and scrollbars follow the system theme */
 }
@@ -95,6 +96,8 @@
     --accent-foreground: #FFFFFF;
     --border: #3A3936;
     --ring: #FF7A45;
+    --time-keeper: #58A6FF;
+    --sprint: #3FB950;
   }
 }
 
