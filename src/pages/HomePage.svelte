@@ -35,9 +35,9 @@
         data-cy="empty-state"
         class="m-4 border border-dashed border-border py-16 text-center"
       >
-        <p class="text-muted-foreground text-sm">No items yet.</p>
+        <p class="text-muted-foreground text-sm pb-4">Track your races, verify your scores and share with friends.</p>
         <p class="text-xs text-muted-foreground mt-1">
-          Tap <span class="font-medium">+</span> below to add a score card.
+          Tap <span class="font-medium">+</span> below to add a Score Card.
         </p>
       </div>
     {:else}
