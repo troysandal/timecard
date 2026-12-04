@@ -112,7 +112,7 @@ export function expectDirty() {
   cy.getBySel('save-button')
     .should('not.contain.text', 'Saved')
     .and('contain.text', 'Save')
-    .and('have.class', 'bg-primary')
+    .and('have.class', 'bg-destructive')
 }
 
 /** The race has been modified: it must be dirty, then Save makes it clean. */
