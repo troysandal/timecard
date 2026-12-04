@@ -11,7 +11,7 @@
 
   function computeDirtyClass(isDirty: boolean) {
     if (isDirty) {
-      return 'bg-primary text-primary-foreground hover:opacity-90'
+      return 'bg-destructive text-destructive-foreground hover:opacity-90'
     }
     return 'bg-green-600 text-white'
   }

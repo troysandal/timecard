@@ -57,7 +57,7 @@
   --card-foreground: #141413;
   /* Title header band (Home and Edit): the card color in light, solid black in dark. */
   --header: var(--card);
-  --primary: #D4420A;
+  --primary: #C84B00;
   --primary-foreground: #FFFFFF;
   --secondary: #EEECEA;
   --secondary-foreground: #141413;
@@ -66,7 +66,8 @@
   --accent: #D4420A;
   --accent-foreground: #FFFFFF;
   --border: #DEDCD8;
-  --ring: #D4420A;
+  /* Focus ring: amber, so it never reads as the destructive red or the race-type blue/green. */
+  --ring: #C27803;
   /* Irreversible actions (Delete, Discard). Same red in both themes: white text on it passes contrast. */
   --destructive: #DC2626;
   --destructive-foreground: #FFFFFF;
@@ -86,7 +87,7 @@
     --card: #1C1C1A;
     --card-foreground: #F2F1EE;
     --header: #000000;
-    --primary: #D4420A;
+    --primary: #C84B00;
     --primary-foreground: #FFFFFF;
     --secondary: #2A2A27;
     --secondary-foreground: #F2F1EE;
@@ -95,7 +96,7 @@
     --accent: #D4420A;
     --accent-foreground: #FFFFFF;
     --border: #3A3936;
-    --ring: #FF7A45;
+    --ring: #FBBF24;
     --time-keeper: #58A6FF;
     --sprint: #3FB950;
   }
