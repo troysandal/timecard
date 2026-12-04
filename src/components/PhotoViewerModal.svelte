@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { imageUrl } from '../lib/photos'
+  import { pinchZoom } from '../lib/pinchZoom'
   import Sheet from './Sheet.svelte'
   import trashSvg from '../assets/trash.svg?raw'
 
@@ -32,12 +33,16 @@
       <path d="M6 6l12 12M18 6L6 18" />
     </svg>
   </button>
-  <div class="flex-1 min-h-0 flex items-center justify-center p-2">
+  <div class="flex-1 min-h-0 p-2 flex">
     {#if failed}
-      <p class="text-white text-sm">Photo not found.</p>
+      <p class="text-white text-sm m-auto">Photo not found.</p>
     {:else if src}
-      <img {src} alt="Scanned time card" class="max-h-full max-w-full object-contain"
-           onerror={() => { failed = true }} />
+      <!-- Pinch, pan and double-tap to zoom (lib/pinchZoom.ts). touch-none hands the gestures to it. -->
+      <div use:pinchZoom data-cy="photo-zoom"
+           class="flex-1 min-w-0 overflow-hidden flex items-center justify-center touch-none select-none">
+        <img {src} alt="Scanned time card" draggable="false" class="max-h-full max-w-full object-contain"
+             onerror={() => { failed = true }} />
+      </div>
     {/if}
   </div>
   <div class="m-3 flex gap-2">
