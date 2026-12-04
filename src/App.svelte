@@ -16,6 +16,7 @@
   import { pruneRaceImages, deleteRaceImages } from './lib/photos'
   import { TimeCardScanner } from 'timecard-scanner';
   import { config } from './lib/env'
+  import { todayRaceDate } from './lib/raceDate'
 
   type Page = "home" | "sprint" | "timekeeper"
 
@@ -156,11 +157,12 @@
     const id = Math.random().toString(36).slice(2)
     const name = `Untitled ${type === 'sprint' ? 'Sprint' : 'Time Keeper'}`
     const createdAt = new Date()
+    const raceDate = todayRaceDate()
 
     const newItem: Race =
       type === 'time_keeper'
-        ? { id, raceType: type, name, createdAt, timeCard: newTimeKeeper() }
-        : { id, raceType: type, name, createdAt, timeCard: newSprint() }
+        ? { id, raceType: type, name, createdAt, raceDate, timeCard: newTimeKeeper() }
+        : { id, raceType: type, name, createdAt, raceDate, timeCard: newSprint() }
 
     items.push(newItem)
     await save()

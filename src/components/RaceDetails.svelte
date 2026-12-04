@@ -2,6 +2,7 @@
     import type { Race } from "../models/race";
     import { ScoreFormat } from "../models/timekeeper";
     import NumberInput from "./NumberInput.svelte";
+    import { pickRaceDate } from "../lib/raceDate";
 
   interface Props {
     race: Race;
@@ -25,6 +26,19 @@
   function minuteString(minute: number) {
     return Number.isFinite(minute) ? String(minute) : '';
   }
+  // Dismissing the picker resolves to null: keep the current date.
+  let picking = false
+  async function pickDate() {
+    if (picking) return
+    picking = true
+    try {
+      const picked = await pickRaceDate(race.raceDate)
+      if (picked) race.raceDate = picked
+    } finally {
+      picking = false
+    }
+  }
+
   let riderMinuteText = $state(
     race.raceType === "time_keeper" ? minuteString(race.timeCard.riderMinute) : ''
   );
@@ -33,16 +47,36 @@
 
 <section class="shrink-0 border-b border-border bg-card px-4 py-4">
     <div class="flex flex-col gap-3 max-w-2xl">
-      <div>
-        <label class="text-xs text-muted-foreground uppercase tracking-wider block mb-1">
-          Name
-          <input
-          class="w-full min-h-touch border border-border bg-background text-foreground text-sm px-3 py-2 focus:outline-none focus:ring-1 focus:ring-ring transition-shadow"
-          placeholder="Race Name"
-          data-cy="race-name-input"
-          bind:value={race.name}
-          />
-        </label>
+      <div class="flex items-start gap-3">
+        <div class="flex-1 min-w-0">
+          <label class="text-xs text-muted-foreground uppercase tracking-wider block mb-1">
+            Name
+            <input
+            class="block w-full min-h-touch border border-border bg-background text-foreground text-sm px-3 py-2 focus:outline-none focus:ring-1 focus:ring-ring transition-shadow"
+            placeholder="Race Name"
+            data-cy="race-name-input"
+            bind:value={race.name}
+            />
+          </label>
+        </div>
+        <div class="shrink-0">
+          <!-- Same structure as Name (caption and control inside one label) so the two controls line up. -->
+          <label class="text-xs text-muted-foreground uppercase tracking-wider block mb-1">
+            Date
+            <button
+              type="button"
+              onclick={pickDate}
+              data-cy="race-date-button"
+              class="block min-h-touch border border-border bg-background text-foreground text-sm normal-case tracking-normal px-3 py-2 tabular-nums focus:outline-none focus:ring-1 focus:ring-ring transition-shadow"
+            >
+              {#if race.raceDate}
+                {race.raceDate}
+              {:else}
+                <span class="text-muted-foreground">Set date</span>
+              {/if}
+            </button>
+          </label>
+        </div>
       </div>
       {#if race.raceType === "time_keeper"}
       <div class="flex items-start gap-4">

@@ -23,7 +23,7 @@ function reviveTimeKeeperEnduroData(timekeeper: TimeKeeperEnduro) {
   });
 }
 
-const CURRENT_SCHEMA_VERSION = 3;
+const CURRENT_SCHEMA_VERSION = 4;
 type Migration = (data: any) => Object;
 
 const migrations: Record<number, Migration> = {
@@ -53,6 +53,17 @@ const migrations: Record<number, Migration> = {
     // Moved database into data field to avoid root conflicts
     db.data = { races: db.races };
     delete db.races;
+    return db;
+  },
+  // Migrate v3 -> v4
+  3: (db: any) => {
+    // Added raceDate; races that predate it have no known date
+    const races = db.data?.races;
+    if (Array.isArray(races)) {
+      races.forEach((race: any) => {
+        race.raceDate ??= null;
+      });
+    }
     return db;
   }
 };

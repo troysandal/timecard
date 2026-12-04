@@ -95,6 +95,7 @@ describe('Database', () => {
             raceType: 'time_keeper',
             name: "Terra JackHammer",
             createdAt: new Date("2026-11-06T17:12:57.128Z"),
+            raceDate: null,
             timeCard: {
               riderMinute: 14,
               checkpoints: [
@@ -138,6 +139,7 @@ describe('Database', () => {
             raceType: 'time_keeper',
             name: "Terra JackHammer",
             createdAt: new Date("2026-11-06T17:12:57.128Z"),
+            raceDate: null,
             timeCard: {
               riderMinute: 14,
               checkpoints: [
@@ -153,6 +155,29 @@ describe('Database', () => {
 
       const unwrappedDb = unwrapDB(oldDb) as any;
       expect(unwrappedDb.data).to.deep.equal(expectedDb);
+    })
+
+    it('v3 -> v4 gives races without a raceDate a null raceDate', () => {
+      const oldDb = {
+        schemaVersion: 3,
+        data: {
+          races: [
+            { raceType: 'sprint', name: 'A', createdAt: '2026-11-06T17:12:57.128Z', timeCard: { tests: [] } },
+            { raceType: 'time_keeper', name: 'B', createdAt: '2026-11-06T17:12:57.128Z', timeCard: { riderMinute: 1, checkpoints: [] } },
+          ]
+        }
+      }
+      const db = unwrapDB(oldDb) as any
+      expect(db.schemaVersion).toBe(4)
+      expect(db.data.races.map((r: any) => r.raceDate)).toEqual([null, null])
+    })
+
+    it('v4 keeps an existing raceDate', () => {
+      const db = unwrapDB({
+        schemaVersion: 4,
+        data: { races: [{ raceType: 'sprint', name: 'A', createdAt: '2026-11-06T17:12:57.128Z', raceDate: '2026-05-02', timeCard: { tests: [] } }] }
+      }) as any
+      expect(db.data.races[0].raceDate).toBe('2026-05-02')
     })
   })
 })

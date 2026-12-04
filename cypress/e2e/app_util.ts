@@ -1,26 +1,28 @@
 /// <reference types="cypress" />
 
 const DB_KEY = 'enduro_time_card'
-const SCHEMA_VERSION = 3
+const SCHEMA_VERSION = 4
 
 export interface SeedRace {
   id: string
   name: string
   raceType: 'time_keeper' | 'sprint'
   createdAt: string // ISO date
+  raceDate: string | null // 'YYYY-MM-DD'
 }
 
 export function seedRace(
   id: string,
   name: string,
   raceType: SeedRace['raceType'],
-  createdAt: string
+  createdAt: string,
+  raceDate: string | null = null
 ): SeedRace & { timeCard: object } {
   const timeCard =
     raceType === 'time_keeper'
       ? { riderMinute: 1, format: 'AMA', checkpoints: [] }
       : { tests: [] }
-  return { id, name, raceType, createdAt, timeCard }
+  return { id, name, raceType, createdAt, raceDate, timeCard }
 }
 
 /**

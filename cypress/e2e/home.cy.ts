@@ -95,12 +95,34 @@ describe('Home Page', () => {
   })
 
   describe('listing seeded races', () => {
-    it('sorts by createdAt, newest first', () => {
+    it('sorts undated races by createdAt, newest first', () => {
       visitHome([TK_OLD, TK_NEW, SP_MID])
       rows().should('have.length', 3)
       rowNames().eq(0).should('contain.text', 'New Time Keeper')
       rowNames().eq(1).should('contain.text', 'Middle Sprint')
       rowNames().eq(2).should('contain.text', 'Old Time Keeper')
+    })
+
+    it('shows the race date under the name, or "No date"', () => {
+      visitHome([
+        seedRace('d1', 'Dated', 'sprint', '2026-02-01T10:00:00Z', '2026-05-02'),
+        seedRace('d2', 'Undated', 'sprint', '2026-01-01T10:00:00Z'),
+      ])
+      rows().eq(0).find('[data-cy="race-date"]').should('have.text', '2026-05-02')
+      rows().eq(1).find('[data-cy="race-date"]').should('contain.text', 'No date')
+    })
+
+    it('sorts by race date newest first, undated last, ties by createdAt', () => {
+      visitHome([
+        seedRace('u', 'Undated', 'sprint', '2026-06-01T10:00:00Z'),
+        seedRace('a', 'June Early', 'sprint', '2026-01-01T10:00:00Z', '2026-06-01'),
+        seedRace('b', 'June Late', 'sprint', '2026-02-01T10:00:00Z', '2026-06-01'),
+        seedRace('c', 'March', 'sprint', '2026-09-01T10:00:00Z', '2026-03-01'),
+      ])
+      rowNames().eq(0).should('contain.text', 'June Late')
+      rowNames().eq(1).should('contain.text', 'June Early')
+      rowNames().eq(2).should('contain.text', 'March')
+      rowNames().eq(3).should('contain.text', 'Undated')
     })
 
     it('shows the right badge per race type', () => {

@@ -4,6 +4,7 @@
   import TypeBadge from "../components/TypeBadge.svelte";
   import { longPress } from "../lib/longPress";
   import { type Race } from "../models/race";
+  import { compareRaces } from "../lib/raceDate";
 
   interface Props {
     items: Race[];
@@ -13,11 +14,7 @@
   }
 
   let { items, onAdd, onEdit, onDelete }: Props = $props();
-  let sortedItems = $derived(
-    items.toSorted((a, b) => {
-      return b.createdAt < a.createdAt ? -1 : 1;
-    })
-  );
+  let sortedItems = $derived(items.toSorted(compareRaces));
   let menuFor: Race | null = $state(null);
 </script>
 
@@ -62,6 +59,13 @@
                     {item.name}
                   {:else}
                     <span class="text-muted-foreground italic">Untitled</span>
+                  {/if}
+                </span>
+                <span data-cy="race-date" class="text-sm text-muted-foreground tabular-nums block">
+                  {#if item.raceDate}
+                    {item.raceDate}
+                  {:else}
+                    <span class="italic">No date</span>
                   {/if}
                 </span>
                 <div class="flex items-center gap-2 mt-1">

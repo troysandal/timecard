@@ -22,6 +22,20 @@ const SP = seedRace('sp1', 'Sprint Race', 'sprint', '2026-02-01T10:00:00Z')
 const rename = (name: string) => cy.getBySel('race-name-input').clear().type(name)
 const nameInput = () => cy.getBySel('race-name-input')
 
+// The plugin's web fallback is a real dialog with a native date input, so tests drive it directly.
+const pickerDialog = () => cy.get('[role=dialog] input[type=date]')
+const pickDate = (date: string) => {
+  cy.getBySel('race-date-button').click()
+  pickerDialog().should('be.visible').invoke('val', date).trigger('input').trigger('change')
+  cy.contains('[role=dialog] button', 'OK').click()
+  cy.get('[role=dialog]').should('not.exist')
+}
+const localToday = () => {
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
 // Each race kind gets the same suite, plus a few kind specific edits.
 const kinds = [
   { label: 'Time Keeper', race: TK, id: 'tk1', name: 'Time Keeper Race', type: 'time_keeper' as const },
@@ -79,6 +93,59 @@ describe('Edit Page', () => {
         rename('Something Else')
         expectDirty()
         rename(name)
+        expectClean()
+      })
+    })
+
+    describe(`${label}: race date`, () => {
+      // The plugin's web dialog calls input.showPicker(), which needs a real user gesture;
+      // Cypress's synthetic click doesn't count. The dialog itself works, so ignore only that error.
+      beforeEach(() => {
+        cy.on('uncaught:exception', (err) => !err.message.includes('showPicker'))
+      })
+
+      it('defaults a new race to today', () => {
+        visitHome()
+        addRace(type)
+        cy.getBySel('race-date-button').should('have.text', localToday())
+      })
+
+      it('lines up with the Name input, dated or not', () => {
+        const edges = () =>
+          cy.getBySel('race-name-input').then(($n) =>
+            cy.getBySel('race-date-button').then(($d) => {
+              const n = $n[0]!.getBoundingClientRect()
+              const d = $d[0]!.getBoundingClientRect()
+              expect(Math.abs(n.top - d.top), 'top').to.be.lessThan(0.5)
+              expect(Math.abs(n.bottom - d.bottom), 'bottom').to.be.lessThan(0.5)
+            })
+          )
+        openRace([race])
+        edges()
+        pickDate('2026-05-02')
+        edges()
+      })
+
+      it('shows "Set date" for a race with no date', () => {
+        openRace([race])
+        cy.getBySel('race-date-button').should('contain.text', 'Set date')
+      })
+
+      it('goes dirty when picked, saves, and persists across reload', () => {
+        openRace([race])
+        pickDate('2026-05-02')
+        cy.getBySel('race-date-button').should('have.text', '2026-05-02')
+        saveAndExpectClean()
+        cy.reload()
+        cy.getBySel('race-date-button').should('have.text', '2026-05-02')
+        expectClean()
+      })
+
+      it('keeps the date and stays clean when the picker is cancelled', () => {
+        openRace([seedRace(id, name, type, '2026-03-01T10:00:00Z', '2026-05-02')])
+        cy.getBySel('race-date-button').click()
+        cy.contains('[role=dialog] button', 'Cancel').click()
+        cy.getBySel('race-date-button').should('have.text', '2026-05-02')
         expectClean()
       })
     })

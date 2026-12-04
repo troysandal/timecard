@@ -19,7 +19,7 @@ describe("SprintViewModel", () => {
     return {
       id: "test",
       name: "Test Sprint",
-      createdAt: new Date(),
+      createdAt: new Date(), raceDate: null,
       raceType: "sprint" as const,
       timeCard
     }
@@ -164,6 +164,14 @@ describe("SprintViewModel", () => {
       expect(viewModel.isDirty).toBe(false)
     })
 
+    it('is true after a raceDate change and false again once reverted', () => {
+      const viewModel = makeOneTestViewModel()
+      viewModel.race.raceDate = '2026-05-02'
+      expect(viewModel.isDirty).toBe(true)
+      viewModel.race.raceDate = null
+      expect(viewModel.isDirty).toBe(false)
+    })
+
     it('is true after a name change', () => {
       const viewModel = makeOneTestViewModel()
       viewModel.race.name = 'Renamed'
@@ -228,7 +236,7 @@ describe("SprintViewModel", () => {
 
 describe("SprintViewModel photo & scan", () => {
   const newVm = () => new SprintViewModel({
-    id: "t", name: "n", createdAt: new Date(), raceType: "sprint", timeCard: { tests: [] }
+    id: "t", name: "n", createdAt: new Date(), raceDate: null, raceType: "sprint", timeCard: { tests: [] }
   })
   const scanMock = vi.mocked(scanCard)
   const okRows = (rows: { c1: string; c2: string; c3: string }[]) =>

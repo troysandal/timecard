@@ -57,6 +57,8 @@ interface RaceBase {
   id: string
   name: string
   createdAt: Date
+  /** Local calendar date the race ran, 'YYYY-MM-DD', or null when unknown. A string, not a Date, so no timezone can shift it. */
+  raceDate: string | null
   imagePath?: string
 }
 

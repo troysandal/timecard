@@ -89,7 +89,7 @@ export abstract class RaceViewModelBase<TRace extends Race> {
   }
 
   protected isBaseDirty(): boolean {
-    return this.race.name !== this.raceLKG.name || this.race.imagePath !== this.raceLKG.imagePath;
+    return this.race.name !== this.raceLKG.name || this.race.raceDate !== this.raceLKG.raceDate || this.race.imagePath !== this.raceLKG.imagePath;
   }
 
   save(onSave: (race: TRace) => void) {

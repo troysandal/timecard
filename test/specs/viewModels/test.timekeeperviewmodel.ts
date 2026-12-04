@@ -21,7 +21,7 @@ describe("TimeKeeperViewModel", () => {
     return {
       id: "test",
       name: "Time Keeper Forever",
-      createdAt: new Date(),
+      createdAt: new Date(), raceDate: null,
       raceType: "time_keeper" as const,
       timeCard
     }
@@ -275,7 +275,7 @@ describe("TimeKeeperViewModel", () => {
 
 describe("TimeKeeperViewModel photo & scan", () => {
   const newVm = () => new TimeKeeperViewModel({
-    id: "t", name: "n", createdAt: new Date(), raceType: "time_keeper", timeCard: new TimeKeeperEnduro(1)
+    id: "t", name: "n", createdAt: new Date(), raceDate: null, raceType: "time_keeper", timeCard: new TimeKeeperEnduro(1)
   })
   const scanMock = vi.mocked(scanCard)
   const okRows = (rows: { c1: string; c2: string; c3: string }[]) =>
