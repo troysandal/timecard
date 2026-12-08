@@ -30,10 +30,14 @@
         }
     }
 
+    // Android (Chrome, the Capacitor WebView, Firefox) gets the numeric pad,
+    // which on Gboard includes a '-' key for negative TK minutes.  The
+    // Capacitor WebView has no window.chrome, so don't gate Android on it.
     function defaultInputMode() {
-        let isChrome = !!("chrome" in window);
-        isChrome = isChrome && /Android|iPhone/i.test(navigator.userAgent);
-        return isChrome ? "numeric" : undefined;
+        const ua = navigator.userAgent;
+        if (/Android/i.test(ua)) return "numeric";
+        if ("chrome" in window && /iPhone/i.test(ua)) return "numeric";
+        return undefined;
     }
 
     // Lots of complication in this component to ensure that NaN works
