@@ -3,6 +3,7 @@
     import { SprintTest } from "../models/sprint";
     import SprintTime from './SprintTime.svelte'
     import { scoreString } from '../lib/SprintUtil'
+    import { advanceTo } from '../lib/numberPad.svelte'
 
     interface Props {
         index: number,
@@ -34,10 +35,9 @@
     }
 
     // A row is "selected" while focus is anywhere inside it; moving between its own inputs keeps it selected.
-    // Focus moving to the Delete button (marked data-keeps-selection) keeps the row selected too.
     function onFocusOut(e: FocusEvent) {
         const next = e.relatedTarget as HTMLElement | null
-        if (!(e.currentTarget as HTMLElement).contains(next) && !next?.closest('[data-keeps-selection]')) onSelect(false)
+        if (!(e.currentTarget as HTMLElement).contains(next)) onSelect(false)
     }
 
     let refHour:HTMLInputElement | undefined = $state();
@@ -61,7 +61,7 @@
                 <SprintTime
                     initRow={initRow}
                     className="enterTime"
-                    onSeconds={() => {(refHour as HTMLInputElement)?.focus()}}
+                    onSeconds={() => advanceTo(refHour)}
                     bind:timeData={test.enter}
                     onEnter={onEnterAny} />
             </div>

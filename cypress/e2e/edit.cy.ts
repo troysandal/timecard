@@ -7,6 +7,7 @@ import {
   rowNames,
   addRace,
   openRace,
+  bar,
   expectClean,
   expectDirty,
   saveAndExpectClean,
@@ -70,7 +71,7 @@ describe('Edit Page', () => {
         if (Cypress.expose('ENABLE_CARD_SCANNER')) this.skip()
         openRace([race])
         // Reset renders right beside Scan; once it is there, canScan() (resolved in onMount) has had its turn.
-        cy.contains('button', 'Reset').should('be.visible')
+        bar('reset-card').should('be.visible')
         cy.wait(100)
         cy.getBySel('scan-button').should('not.exist')
       })
@@ -376,7 +377,7 @@ describe('Edit Page', () => {
     })
 
     it('adding a check', () => {
-      cy.getBySel('add-check').first().click()
+      bar('add-check').click()
       expectDirty()
     })
   })
@@ -385,20 +386,19 @@ describe('Edit Page', () => {
     beforeEach(() => openRace([SP]))
 
     it('adding a test', () => {
-      cy.getBySel('add-test').first().click()
+      bar('add-test').click()
       expectDirty()
     })
 
     it('entering a time', () => {
-      cy.getBySel('add-test').first().click()
+      bar('add-test').click()
       saveAndExpectClean()
       cy.get('tbody tr:last-child input.enterTime').eq(0).clear().type('09')
       expectDirty()
     })
   })
 
-  // Tapping View must not pull focus out of a row input, so closing the photo puts it back there.
-  // Row inputs only: the race details keep the default behaviour.
+  // Tapping View (in the keypad's bar) must not pull focus out of a row input, so closing the photo puts it back there.
   const withPhoto = (r: object) => ({ ...r, imagePath: 'x/scoreCard-1.jpeg' })
   const photoKinds = [
     { label: 'Time Keeper', race: withPhoto(TK), add: 'add-check' },
@@ -409,9 +409,9 @@ describe('Edit Page', () => {
     describe(`${label}: photo button`, () => {
       it('is a single icon button that opens the viewer when a photo is attached', () => {
         openRace([race])
-        cy.getBySel('view-photo').find('svg').should('exist')
+        bar('view-photo').find('svg').should('exist')
         cy.contains('button', 'View').should('not.exist')
-        cy.getBySel('view-photo').click()
+        bar('view-photo').click()
         cy.getBySel('photo-viewer').should('exist')
         // The browser has no camera, so there is nothing to retake with. Give canScan() (resolved in onMount) its
         // turn first, as the scan button test does, so a late Retake would be caught.
@@ -425,7 +425,7 @@ describe('Edit Page', () => {
     describe(`${label}: photo viewer close and delete`, () => {
       beforeEach(() => {
         openRace([race])
-        cy.getBySel('view-photo').click()
+        bar('view-photo').click()
       })
 
       it('closes with a round icon button', () => {
@@ -436,7 +436,7 @@ describe('Edit Page', () => {
         cy.getBySel('delete-photo').click()
         answerConfirm(false)
         cy.getBySel('photo-viewer').should('exist')
-        cy.getBySel('view-photo').should('exist')
+        bar('view-photo').should('exist')
         expectClean()
       })
 
@@ -444,10 +444,10 @@ describe('Edit Page', () => {
         cy.getBySel('delete-photo').click()
         answerConfirm(true)
         cy.getBySel('photo-viewer').should('not.exist')
-        cy.getBySel('view-photo').should('not.exist')
+        bar('view-photo').should('not.exist')
         expectDirty()
         saveAndExpectClean()
-        cy.getBySel('view-photo').should('not.exist')
+        bar('view-photo').should('not.exist')
       })
     })
 
@@ -463,7 +463,7 @@ describe('Edit Page', () => {
         cy.clock(Date.now(), ['Date'])
         cy.intercept('GET', '**/scoreCard-1.jpeg*', { fixture: 'scorecard.png' })
         openRace([race])
-        cy.getBySel('view-photo').click()
+        bar('view-photo').click()
         cy.getBySel('photo-zoom').find('img').should('be.visible')
       })
 
@@ -531,13 +531,13 @@ describe('Edit Page', () => {
     describe(`${label}: photo viewer focus`, () => {
       beforeEach(() => {
         openRace([race])
-        cy.getBySel(add).first().click()
+        bar(add).click()
         // Adding a row focuses it; remember which input that is.
         cy.focused().should('match', 'tbody input').then(($el) => cy.wrap($el).as('input'))
       })
 
       it('returns focus to the row input after Close', () => {
-        cy.getBySel('view-photo').click()
+        bar('view-photo').click()
         cy.getBySel('photo-viewer').should('exist')
         cy.getBySel('close-photo').click()
         cy.getBySel('photo-viewer').should('not.exist')
@@ -545,17 +545,10 @@ describe('Edit Page', () => {
       })
 
       it('returns focus to the row input after Escape', () => {
-        cy.getBySel('view-photo').click()
+        bar('view-photo').click()
         cy.get('body').type('{esc}')
         cy.getBySel('photo-viewer').should('not.exist')
         cy.focused().then(($f) => cy.get('@input').then(($el) => expect($f[0]).to.equal($el[0])))
-      })
-
-      it('does not take over focus when it was in the race details', () => {
-        nameInput().focus()
-        cy.getBySel('view-photo').click()
-        cy.getBySel('close-photo').click()
-        cy.focused().should('not.match', 'tbody input')
       })
     })
   })

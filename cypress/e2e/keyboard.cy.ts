@@ -5,7 +5,7 @@
 // view (667 minus 260 for the pad and its accessory bar). The OS resizes the web view
 // when the keyboard appears, so shrinking the Cypress viewport reproduces it exactly.
 
-import { seedRace, visitHome } from './app_util'
+import { seedRace, visitHome, bar } from './app_util'
 
 const FULL = { width: 375, height: 667 }
 const NUMBER_PAD = { width: 375, height: 407 }
@@ -214,11 +214,17 @@ describe('on-screen keyboard after viewing the photo', () => {
         ),
       )
       // A native click leaves the button unfocused, like a tap on iOS. cy.click() would focus it.
-      cy.getBySel('view-photo').then(($b) => $b[0].click())
+      bar('view-photo').then(($b) => $b[0].click())
       cy.getBySel('photo-viewer').should('exist')
       cy.getBySel('close-photo').click()
       cy.getBySel('photo-viewer').should('not.exist')
+      // The sheet hands focus back to the row the bar was used from; wait for that before leaving the keypad.
+      cy.focused().should('match', 'tbody input')
+      // Back to the OS keyboard, which is what the rest of this test is about.
+      cy.window().then((win) => (win as unknown as { __setNumberPadEnabled(on: boolean): void }).__setNumberPadEnabled(false))
 
+      // The keypad hid the details while a row had focus; wait for them to come back before typing in the name.
+      cy.getBySel('race-details-wrap').should('be.visible')
       cy.getBySel('race-name-input').focus()
       resizeTo(NUMBER_PAD)
 

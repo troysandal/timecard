@@ -1,6 +1,6 @@
 /// <reference types="cypress" />
 
-import { saveAndExpectClean, rows, answerConfirm } from './app_util'
+import { saveAndExpectClean, rows, answerConfirm, bar, enablePad } from './app_util'
 
 import {
   addCheck,
@@ -107,23 +107,26 @@ describe('Time Keeper Enduro', () => {
       newTimeKeeper()
     })
 
-    it('is disabled until a row input has focus, and highlights that row', () => {
-      cy.getBySel('delete-check').should('be.disabled')
-      cy.get('tbody tr').first().find('input').first().focus()
-      cy.getBySel('delete-check').should('be.enabled')
-      cy.get('tbody tr').first().should('have.attr', 'data-selected')
-      cy.get('tbody tr').first().find('input').first().blur()
-      cy.getBySel('delete-check').should('be.disabled')
+    it('is off on the last remaining row, so a card always keeps one', () => {
+      bar('delete-check').should('have.attr', 'aria-disabled', 'true')
+      cy.getBySel('tkr').should('have.length', 1)
     })
 
-    it('stays enabled when focus moves to it from a row (keyboard path)', () => {
+    it('is on with two or more rows and a row focused (that row is highlighted), off on Rider Minute', () => {
+      addCheck() // two rows now; the new one has focus
+      cy.getBySel('delete-check').should('not.have.attr', 'aria-disabled')
+      cy.get('tbody tr').last().should('have.attr', 'data-selected')
       cy.get('tbody tr').first().find('input').first().focus()
-      cy.getBySel('delete-check').should('be.enabled').focus()
-      cy.getBySel('delete-check').should('be.enabled').and('have.focus')
+      cy.getBySel('delete-check').should('not.have.attr', 'aria-disabled')
       cy.get('tbody tr').first().should('have.attr', 'data-selected')
+      // Rider Minute is not a row: the keypad shows there, but there is no row to delete.
+      cy.getBySel('rider-minute').focus()
+      cy.getBySel('number-pad').should('be.visible')
+      cy.getBySel('delete-check').should('have.attr', 'aria-disabled', 'true')
     })
 
     it('deletes the focused row after confirming', () => {
+      enablePad()
       cy.get('tbody tr').first().find('input').first().clear().type('11')
       addCheck()
       cy.get('tbody tr').eq(1).find('input').first().clear().type('22')
@@ -133,14 +136,18 @@ describe('Time Keeper Enduro', () => {
       answerConfirm(true)
       cy.getBySel('tkr').should('have.length', 1)
       cy.get('tbody tr').first().find('input').first().should('have.value', '22')
-      cy.getBySel('delete-check').should('be.disabled')
+      // Focus moves to the row that took its place, so typing carries on there. It is the last row now, so Delete is off.
+      cy.get('tbody tr').first().find('input').first().should('have.focus')
+      cy.getBySel('delete-check').should('have.attr', 'aria-disabled', 'true')
     })
 
     it('keeps the row when cancelled', () => {
+      addCheck()
       cy.get('tbody tr').first().find('input').first().focus()
       cy.getBySel('delete-check').click()
       answerConfirm(false)
-      cy.getBySel('tkr').should('have.length', 1)
+      cy.getBySel('tkr').should('have.length', 2)
+      cy.get('tbody tr').first().find('input').first().should('have.focus')
     })
   })
 
@@ -221,7 +228,7 @@ describe('Time Keeper Enduro', () => {
       cy.getBySel('tkr').first().find('input').first().focus()
       cy.getBySel('tkr').first().find('input').first().should('have.focus')
 
-      cy.getBySel('add-check').first().click()
+      bar('add-check').click()
       cy.getBySel('tkr').should('have.length', 2)
       cy.getBySel('tkr').last().find('input').first().should('have.focus')
       cy.getBySel('tkr').first().find('input').first().should('not.have.focus')
@@ -258,7 +265,7 @@ describe('Time Keeper Enduro', () => {
     })
 
     it('keeps the column headers pinned while the rows scroll', () => {
-      for (let i = 0; i < 20; i++) cy.getBySel('add-check').first().click()
+      for (let i = 0; i < 20; i++) bar('add-check').click()
       cy.get('thead').closest('div.overflow-y-auto').as('scroller').scrollTo('bottom')
       cy.get('@scroller').then(($box) => {
         const box = $box[0]!.getBoundingClientRect()

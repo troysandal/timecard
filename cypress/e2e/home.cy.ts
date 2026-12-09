@@ -22,7 +22,7 @@ describe('Home Page', () => {
     it('shows title, add button and empty message', () => {
       cy.contains('h2', 'Enduro Score Cards').should('be.visible')
       cy.getBySel('add-enduro').should('be.visible')
-      cy.getBySel('empty-state').should('contain.text', 'No items yet.').and('contain.text', 'Tap + below')
+      cy.getBySel('empty-state').should('contain.text', 'Track your races and verify your scores.').and('contain.text', 'Tap + below')
       cy.getBySel('race-list').should('not.exist')
     })
   })
@@ -151,7 +151,7 @@ describe('Home Page', () => {
       cy.getBySel('race-edit').click()
       cy.location('hash').should('eq', '#/edit/sp1')
       cy.getBySel('race-name-input').should('have.value', 'Middle Sprint')
-      cy.getBySel('add-test').should('exist')
+      cy.get('table').should('exist')
     })
 
     it('saves a rename and shows it on Home, even after reload', () => {

@@ -5,8 +5,8 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 // The native orientation rules live in project files, not in code that runs under test, so
-// pin them here: phones portrait, tablets free, Split View available (DESIGN.md "Orientation
-// and tablets").
+// pin them here: portrait everywhere, tablets included, so the number keypad and its button bar
+// are always available (DESIGN.md "Orientation and tablets").
 
 // Paths come from this file's location, so the tests don't depend on the working directory.
 const repo = (path: string) => readFileSync(resolve(import.meta.dirname, '../..', path), 'utf8')
@@ -25,28 +25,22 @@ describe('iOS orientations', () => {
     expect(orientations('UISupportedInterfaceOrientations')).toEqual(['UIInterfaceOrientationPortrait'])
   })
 
-  it('lets iPad use all four orientations (required for Split View and Slide Over)', () => {
+  it('locks iPad to portrait (either way up)', () => {
     expect(orientations('UISupportedInterfaceOrientations~ipad').sort()).toEqual(
-      [
-        'UIInterfaceOrientationLandscapeLeft',
-        'UIInterfaceOrientationLandscapeRight',
-        'UIInterfaceOrientationPortrait',
-        'UIInterfaceOrientationPortraitUpsideDown',
-      ].sort()
+      ['UIInterfaceOrientationPortrait', 'UIInterfaceOrientationPortraitUpsideDown'].sort()
     )
   })
 
-  it('does not require full screen, which would turn off iPad multitasking', () => {
-    expect(plist).not.toMatch(/<key>UIRequiresFullScreen<\/key>\s*<true\/>/)
+  it('requires full screen on iPad: apps that support Split View must support every orientation', () => {
+    expect(plist).toMatch(/<key>UIRequiresFullScreen<\/key>\s*<true\/>/)
   })
 })
 
 describe('Android orientation', () => {
-  it('locks phones to portrait and frees tablets at the 600dp breakpoint', () => {
-    expect(activity).toContain('TABLET_MIN_SMALLEST_WIDTH_DP = 600')
-    expect(activity).toMatch(/smallestScreenWidthDp\s*>=\s*TABLET_MIN_SMALLEST_WIDTH_DP/)
+  it('locks every device to portrait, tablets included', () => {
     expect(activity).toContain('SCREEN_ORIENTATION_PORTRAIT')
-    expect(activity).toContain('SCREEN_ORIENTATION_UNSPECIFIED')
+    expect(activity).not.toContain('SCREEN_ORIENTATION_UNSPECIFIED')
+    expect(activity).not.toContain('TABLET_MIN_SMALLEST_WIDTH_DP')
   })
 
   it('applies the lock before super.onCreate (never starts in landscape)', () => {
@@ -63,7 +57,7 @@ describe('Android orientation', () => {
     expect(manifest).toMatch(/configChanges="[^"]*smallestScreenSize/)
   })
 
-  it('does not hard-lock the whole app in the manifest (that would lock tablets too)', () => {
+  it('keeps the lock in code, not the manifest, as before', () => {
     expect(repo('android/app/src/main/AndroidManifest.xml')).not.toContain('screenOrientation')
   })
 })

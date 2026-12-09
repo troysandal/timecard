@@ -25,6 +25,9 @@ let baselineWidth = 0
 // resize event arrives (measured on an iPhone SE simulator), so on iOS it is the source of
 // truth and the viewport-shrink heuristic below is only the fallback (web, PWA).
 let nativeHeight: number | null = null
+// Height of our own on-screen keypad (components/NumberPad.svelte), 0 while it is hidden. It
+// replaces the OS keyboard for number fields, so while it is up it is the keyboard height.
+let customHeight = 0
 
 /** Tallest visible height seen at the current width: the screen with no keyboard. */
 export function getFullHeight(): number {
@@ -33,6 +36,18 @@ export function getFullHeight(): number {
 
 export function getNativeKeyboardHeight(): number | null {
   return nativeHeight
+}
+
+export function getCustomKeyboardHeight(): number {
+  return customHeight
+}
+
+/** The in-app keypad appeared, resized or went away (0). Layout follows at once, like the native report. */
+export function setCustomKeyboardHeight(height: number): void {
+  if (height === customHeight) return
+  customHeight = height
+  updateKeyboardState()
+  window.dispatchEvent(new Event(KEYBOARD_EVENT))
 }
 
 export function setNativeKeyboardHeight(height: number): void {
@@ -66,7 +81,7 @@ export function updateKeyboardState(): void {
     baseline = 0
   }
   baseline = Math.max(baseline, height)
-  const covered = nativeHeight ?? baseline - height
+  const covered = customHeight > 0 ? customHeight : (nativeHeight ?? baseline - height)
   keyboardState.open = covered >= KEYBOARD_MIN_SHRINK && editableFocused()
 }
 
@@ -85,5 +100,6 @@ export function resetKeyboardBaseline(): void {
   baseline = 0
   baselineWidth = 0
   nativeHeight = null
+  customHeight = 0
   keyboardState.open = false
 }

@@ -1,6 +1,6 @@
 /// <reference types="cypress" />
 
-import { visitHome, addRace, expectClean } from './app_util'
+import { visitHome, addRace, expectClean, bar } from './app_util'
 
 enum CheckType {
   Secret = 0,
@@ -32,7 +32,7 @@ export function setCheck(type: number, minute: number, seconds: number | undefin
 }
 
 export function addCheck() {
-  cy.getBySel('add-check').first().click()
+  bar('add-check').click()
 }
 
 export function addStart(minute: number, drop?: boolean) {

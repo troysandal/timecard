@@ -19,6 +19,8 @@ export abstract class RaceViewModelBase<TRace extends Race> {
 
   protected abstract applyScanRows(rows: ScanRow[]): boolean;
   abstract resetCard(): void;
+  /** Rows on the score card: checkpoints or sprint tests. */
+  abstract get rowCount(): number;
 
   async scan(): Promise<ScanApplyResult> {
     if (this.currentRun) return 'busy';

@@ -8,6 +8,10 @@ import type { RaceViewModel, TimeKeeperScore } from './ViewModelTypes';
 export class TimeKeeperViewModel extends RaceViewModelBase<TimeKeeperRace> implements RaceViewModel<TimeKeeperRace, TimeKeeperScore> {
   readonly kind = 'time_keeper';
 
+  get rowCount(): number {
+    return this.race.timeCard.checkpoints.length
+  }
+
   get score(): TimeKeeperScore {
     return {
       kind: 'time_keeper',

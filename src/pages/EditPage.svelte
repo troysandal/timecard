@@ -4,6 +4,8 @@
   import RaceDetails from "../components/RaceDetails.svelte";
   import TimeKeeperEnduro from "../components/TimeKeeperEnduro.svelte"
   import SprintEnduro from "../components/SprintEnduro.svelte"
+  import ScoreCardPhoto from "../components/ScoreCardPhoto.svelte"
+  import type { PhotoActions } from "../lib/keyboardCoordinator.svelte"
   import TimeKeeperFooter from "../components/TimeKeeperFooter.svelte"
   import SprintFooter from "../components/SprintFooter.svelte"
   import ScanProgressSheet from "../components/ScanProgressSheet.svelte"
@@ -23,6 +25,9 @@
 
   let { race: initialRace, onSave, onBack, isDirty = $bindable(false) }: Props = $props();
   let viewModel = $derived(createViewModel(initialRace));
+  // The photo viewer and scan flow live here, not in the keypad's bar: opening the viewer closes the
+  // keypad, and the viewer must outlive it. The editors forward the bar's Photo button to it.
+  let photo: PhotoActions | undefined = $state()
 
   $effect(() => {
     isDirty = viewModel.isDirty
@@ -76,9 +81,9 @@
     class="flex-1 overflow-hidden border-b border-border bg-card short:flex-none short:h-96"
   >
     {#if viewModel.kind === "time_keeper"}
-      <TimeKeeperEnduro bind:viewModel={viewModel} />
+      <TimeKeeperEnduro bind:viewModel={viewModel} {photo} />
     {:else if viewModel.kind === "sprint"}
-      <SprintEnduro bind:viewModel={viewModel} />
+      <SprintEnduro bind:viewModel={viewModel} {photo} />
     {/if}
   </section>
 
@@ -95,6 +100,8 @@
     {/if}
   </section>
 </div>
+
+<ScoreCardPhoto bind:this={photo} {viewModel} />
 
 {#if config.enableScanner && viewModel.scanning}
   <ScanProgressSheet onCancel={() => viewModel.cancelScan()} />

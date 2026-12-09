@@ -123,3 +123,29 @@ export function saveAndExpectClean() {
   cy.getBySel('save-button').click()
   expectClean()
 }
+
+// The race screen's button bar (Add, Delete, Reset, Photo) is the number keypad's top row, and desktop
+// Chrome never shows the keypad (pointer: fine). Turn the keypad on, then use the bar.
+export function enablePad() {
+  cy.window().then((win) => (win as unknown as { __setNumberPadEnabled(on: boolean): void }).__setNumberPadEnabled(true))
+}
+
+/**
+ * Make sure the keypad (and so the bar) is up, focusing the first row field if nothing has focus (Rider
+ * Minute on a Time Keeper card that has no rows).
+ */
+export function showBar() {
+  enablePad()
+  cy.get('body').then(($body) => {
+    if ($body.find('[data-cy=number-pad]').length) return
+    const row = $body.find('tbody input[data-numpad]').first()
+    cy.wrap(row.length ? row : $body.find('[data-cy=rider-minute]').first()).focus()
+  })
+  cy.getBySel('number-pad').should('be.visible')
+}
+
+/** A bar button, with the keypad up. */
+export function bar(sel: string) {
+  showBar()
+  return cy.getBySel(sel)
+}

@@ -98,9 +98,9 @@ describe('a phone held sideways (web and PWA only; native is locked to portrait)
     describe(p.name, () => {
       beforeEach(() => cy.viewport(p.width, p.height))
 
-      for (const [label, race, id, addButton] of [
-        ['time keeper', tk, 'tk1', 'add-check'],
-        ['sprint', sprint, 'sp1', 'add-test'],
+      for (const [label, race, id] of [
+        ['time keeper', tk, 'tk1'],
+        ['sprint', sprint, 'sp1'],
       ] as const) {
         it(`Edit ${label}: the page scrolls and the list keeps at least 2 rows`, () => {
           visitHome([race], `#/edit/${id}`)
@@ -117,14 +117,11 @@ describe('a phone held sideways (web and PWA only; native is locked to portrait)
           })
         })
 
-        it(`Edit ${label}: the add button is tappable and the score is reachable`, () => {
+        // The button bar lives in the number keypad, which a phone held sideways doesn't get.
+        it(`Edit ${label}: the score is reachable and there is no button bar`, () => {
           visitHome([race], `#/edit/${id}`)
           cy.get('table').should('be.visible')
-          cy.getBySel(addButton).scrollIntoView().then(($b) => {
-            const r = $b[0].getBoundingClientRect()
-            const top = $b[0].ownerDocument.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
-            expect($b[0].contains(top), 'nothing covers the add button').to.eq(true)
-          })
+          cy.getBySel('race-bar').should('not.exist')
           cy.getBySel('summary').scrollIntoView().should('be.visible')
         })
       }

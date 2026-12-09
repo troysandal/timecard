@@ -47,6 +47,10 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-time-keeper: var(--time-keeper);
   --color-sprint: var(--sprint);
+  --color-keypad-tray: var(--keypad-tray);
+  --color-keypad-key: var(--keypad-key);
+  --color-keypad-action: var(--keypad-action);
+  --color-keypad-done: var(--keypad-done);
   --radius-md: var(--radius);
 }
 
@@ -75,6 +79,13 @@
      Dark mode uses lighter versions (and a stronger tint, see raceTypeStyle.ts) to keep 4.5:1 text contrast. */
   --time-keeper: #0A6ED4;
   --sprint: #167C3A;
+  /* In-app number keypad (components/NumberPad.svelte): a darker tray than any surface, so the
+     keypad reads as a keyboard; white digit keys; grey action keys; a blue Done whose white icon
+     passes 3:1 in both themes. */
+  --keypad-tray: #D3D1CC;
+  --keypad-key: #FFFFFF;
+  --keypad-action: #B9B6B0;
+  --keypad-done: #0A6ED4;
   --radius: 3px;
   color-scheme: light dark; /* native controls and scrollbars follow the system theme */
 }
@@ -99,6 +110,11 @@
     --ring: #FBBF24;
     --time-keeper: #58A6FF;
     --sprint: #3FB950;
+    --keypad-tray: #1C1C1A;
+    --keypad-key: #3A3936;
+    --keypad-action: #2A2A27;
+    /* Darker than --time-keeper here (#58A6FF), which would leave the white icon under 3:1. */
+    --keypad-done: #2F81F7;
   }
 }
 

@@ -25,13 +25,23 @@ function scrollParents(el: HTMLElement): HTMLElement[] {
 export function keepFocusedVisible(margin = 8): void {
   const el = document.activeElement
   if (!(el instanceof HTMLElement) || el === document.body) return
+  keepVisible(el, margin)
+}
 
-  for (const box of scrollParents(el)) {
-    // Measured fresh each time: scrolling an inner box moves the input.
-    const inner = el.getBoundingClientRect()
+/**
+ * Bring `el` fully into view in each scrolling ancestor (the number keypad passes a field's row, so
+ * both lines of a sprint test show). Where `el` is taller than the visible part of a box, `fallback`
+ * (the field itself) is kept visible instead, so the field never ends up off screen.
+ */
+export function keepVisible(el: HTMLElement, margin = 8, fallback?: HTMLElement): void {
+  for (const box of scrollParents(fallback ?? el)) {
     const outer = box.getBoundingClientRect()
     // A sticky header covers the top of the box; its height is declared as scroll-padding-top.
     const top = outer.top + (parseFloat(getComputedStyle(box).scrollPaddingTop) || 0)
+    const room = outer.bottom - top - 2 * margin
+    const target = fallback && el.getBoundingClientRect().height > room ? fallback : el
+    // Measured fresh each time: scrolling an inner box moves the element.
+    const inner = target.getBoundingClientRect()
     if (inner.top >= top + margin && inner.bottom <= outer.bottom - margin) continue
 
     // Center it in the part below the header, so rows above and below stay visible for context.
