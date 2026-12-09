@@ -74,6 +74,15 @@ describe('touch targets', () => {
     cy.document().then((doc) => expectTargets(doc))
   })
 
+  it('number keypad', () => {
+    visitHome([tk], '#/edit/tk1')
+    cy.get('table').should('be.visible')
+    cy.window().then((win) => (win as unknown as { __setNumberPadEnabled: (on: boolean) => void }).__setNumberPadEnabled(true))
+    cy.get('tbody input[data-numpad]').first().focus()
+    cy.getBySel('number-pad').should('be.visible')
+    cy.getBySel('number-pad').then(($pad) => expectTargets($pad[0].ownerDocument, (el) => (el.closest('[data-cy="number-pad"]') ? null : 'skip')))
+  })
+
   it('Edit, sprint', () => {
     visitHome([sprint], '#/edit/sp1')
     cy.get('table').should('be.visible')

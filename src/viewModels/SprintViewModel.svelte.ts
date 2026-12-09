@@ -8,6 +8,23 @@ export class SprintViewModel extends RaceViewModelBase<SprintRace> implements Ra
   readonly kind = 'sprint'; // literal type: this is what makes AnyRaceViewModel narrowable
   raceSprint: SprintEnduro = $derived.by(() => toSprint(this.race.timeCard))
 
+  get rowCount(): number {
+    return this.race.timeCard.tests.length
+  }
+
+  /**
+   * A card saved with no tests (older versions let the last one be deleted) would have no field to
+   * bring up the keypad, and with it the Add button. Give it one row, in the saved copy too so the
+   * card isn't dirty just for being opened.
+   */
+  ensureRow(): this {
+    if (this.race.timeCard.tests.length === 0) {
+      this.race.timeCard.tests = this.initialTests()
+      this.raceLKG.timeCard.tests = $state.snapshot(this.race.timeCard.tests) as SprintTestData[]
+    }
+    return this
+  }
+
   get score(): SprintScore {
     const result: SprintScore =  {
       kind: 'sprint',

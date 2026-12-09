@@ -10,7 +10,7 @@ export type AnyRaceViewModel = SprintViewModel | TimeKeeperViewModel;
 export function createViewModel(race: Race): AnyRaceViewModel {
   switch (race.raceType) {
     case 'sprint':
-      return new SprintViewModel(race);
+      return new SprintViewModel(race).ensureRow();
     case 'time_keeper':
       return new TimeKeeperViewModel(race);
     default: {

@@ -3,6 +3,7 @@ import {
   KEYBOARD_MIN_SHRINK,
   keyboardState,
   resetKeyboardBaseline,
+  setCustomKeyboardHeight,
   setNativeKeyboardHeight,
   updateKeyboardState,
 } from '../../src/lib/keyboardState.svelte'
@@ -118,6 +119,23 @@ describe('keyboardState', () => {
       vv.height = 407 // a resize that is not the keyboard (for example a split-view change)
       updateKeyboardState()
       expect(keyboardState.open).toBe(false)
+    })
+  })
+
+  describe('in-app keypad', () => {
+    it('opens while the keypad is up and an input has focus, with the viewport unchanged', () => {
+      input.focus()
+      setCustomKeyboardHeight(250)
+      expect(keyboardState.open).toBe(true)
+      setCustomKeyboardHeight(0)
+      expect(keyboardState.open).toBe(false)
+    })
+
+    it('wins over an earlier native report', () => {
+      input.focus()
+      setNativeKeyboardHeight(0)
+      setCustomKeyboardHeight(250)
+      expect(keyboardState.open).toBe(true)
     })
   })
 })

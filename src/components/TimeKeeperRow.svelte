@@ -19,10 +19,9 @@
     let { check = $bindable(), index, score, onEnter = () => {}, autoFocus = false, selected = false, onSelect = () => {} }: Props = $props();
 
     // A row is "selected" while focus is anywhere inside it; moving between its own inputs keeps it selected.
-    // Focus moving to the Delete button (marked data-keeps-selection) keeps the row selected too.
     function onFocusOut(e: FocusEvent) {
         const next = e.relatedTarget as HTMLElement | null
-        if (!(e.currentTarget as HTMLElement).contains(next) && !next?.closest('[data-keeps-selection]')) onSelect(false)
+        if (!(e.currentTarget as HTMLElement).contains(next)) onSelect(false)
     }
 
     function onEnterMinOrSec() {
@@ -59,7 +58,10 @@
     }
 
     // A press that is dragged off or cancelled never produces a click, so drop what it captured.
-    function forgetFocus() {
+    // A touch fires pointerleave right after pointerup, before the click, so only a mouse leaving
+    // counts as dragging off; a touch that slides off ends in pointercancel.
+    function forgetFocus(e?: PointerEvent) {
+        if (e?.type === 'pointerleave' && e.pointerType !== 'mouse') return
         focusedBeforeTap = null;
     }
 
@@ -68,16 +70,29 @@
         e.preventDefault();
     }
 
+    // The input that had focus when the tap started (captured on pointerdown), if it is still there.
+    function inputBeforeTap(): HTMLInputElement | null {
+        const prev = focusedBeforeTap ?? document.activeElement;
+        focusedBeforeTap = null;
+        return prev instanceof HTMLInputElement && prev.isConnected ? prev : null
+    }
+
     // Runs synchronously inside the tap gesture so iOS and Android keep the keyboard up.
     // Call it before the type changes: leaving Emergency removes the seconds input.
     function restoreFocus(next: CheckpointTypes) {
-        const prev = focusedBeforeTap ?? document.activeElement;
-        focusedBeforeTap = null;
-        if (!(prev instanceof HTMLInputElement) || !prev.isConnected) return
+        const prev = inputBeforeTap();
+        if (!prev) return
 
         const leavingSeconds = prev === secondsRef && next !== CheckpointTypes.Emergency;
         const target = leavingSeconds ? minuteRef : prev;
         if (target && document.activeElement !== target) target.focus();
+    }
+
+    // Drop toggles, and the number field being typed in keeps focus (and the keyboard or keypad).
+    // Synchronous, inside the tap, like the flag. With no field focused, nothing takes focus.
+    function keepFieldOnDrop() {
+        const prev = inputBeforeTap();
+        if (prev?.matches('[data-numpad]') && document.activeElement !== prev) prev.focus();
     }
 
     function toggleType() {
@@ -151,7 +166,7 @@
     </td>
     <td class="p-1 text-center">{index + 1}</td>
     <td class="p-1">
-        <NumberInput bind:ref={minuteRef} bind:strValue={strMinute} bind:value={check.minute} pattern="-?[0-9]*"  inputmode={minuteInputMode} validator={validMinute} initRow={initRow} onEnter={onEnterMinOrSec} class="{droppedRow} field-compact w-full min-w-0" size="3" />
+        <NumberInput bind:ref={minuteRef} bind:strValue={strMinute} bind:value={check.minute} pattern="-?[0-9]*" allowMinus inputmode={minuteInputMode} validator={validMinute} initRow={initRow} onEnter={onEnterMinOrSec} class="{droppedRow} field-compact w-full min-w-0" size="3" />
     </td>
     <td class="p-1">
         {#if check.type === CheckpointTypes.Emergency}
@@ -162,8 +177,14 @@
     <td class="p-1 text-center"><span data-cy="row-epoints" class="{droppedRow} mono font-bold text-field">{emergencyPoints}</span></td>
     <td class="p-0">
         <!-- The label is the 44pt tap target; the checkbox itself stays small. -->
-        <label class="flex items-center justify-center size-touch mx-auto cursor-pointer">
-            <input class="size-5 accent-primary" type="checkbox" bind:checked={check.drop}>
+        <!-- Pressing Drop never takes focus from the field being typed in (same handlers as the flag). -->
+        <label
+            class="flex items-center justify-center size-touch mx-auto cursor-pointer"
+            onpointerdown={rememberFocus}
+            onpointercancel={forgetFocus}
+            onpointerleave={forgetFocus}
+            onmousedown={preventButtonFocus}>
+            <input data-cy="row-drop" class="size-5 accent-primary" type="checkbox" bind:checked={check.drop} onchange={keepFieldOnDrop}>
         </label>
     </td>
 </tr>

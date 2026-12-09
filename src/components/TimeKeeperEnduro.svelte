@@ -1,21 +1,28 @@
 <script lang="ts">
-    import PhotoButton from './PhotoButton.svelte'
+    import { tick } from 'svelte'
+    import { focusRowField, numberPadShowing, selectOnNextAttach } from '../lib/numberPad.svelte'
+    import { getKeyboardContext, type EditorActions, type PhotoActions } from '../lib/keyboardCoordinator.svelte'
     import TimeKeeperRow from "../components/TimeKeeperRow.svelte";
     import { TimeKeeperViewModel } from "../viewModels/viewModels.svelte"
     import type { Checkpoint } from '../models/timekeeper'
     import { confirmDialog } from '../lib/dialogs.svelte'
-    import plusSvg from '../assets/plus.svg?raw'
-    import trashSvg from '../assets/trash.svg?raw'
 
     interface Props { 
         viewModel: TimeKeeperViewModel; 
+        /** The score card photo, owned by EditPage; the keypad's Photo button reaches it through here. */
+        photo?: PhotoActions;
     }
 
-    let {viewModel = $bindable()}: Props = $props()
+    let {viewModel = $bindable(), photo}: Props = $props()
 
     const checkpoints = $derived(viewModel.race.timeCard.checkpoints)
 
     async function onReset() {
+      // The list the focus was in, if any: after a reset the keypad moves to the fresh row.
+      const previous = document.activeElement as HTMLElement | null
+      const body = previous?.closest('tbody') ?? null
+      // Rider Minute (outside the rows) survives a reset: keep typing there.
+      const field = previous?.matches('input[data-numpad]') ? previous : null
       if (await confirmDialog({
         title: 'Reset score card?',
         message: 'Are you sure you want to reset the score card?',
@@ -24,10 +31,18 @@
       })) {
         rawSelected = undefined
         viewModel.resetCard()
+        if (body) {
+          await tick()
+          focusRowField(body, 0)
+        } else if (field?.isConnected) {
+          field.focus()
+        }
+      } else if ((body || field) && previous?.isConnected) {
+        previous.focus()
       }
     }
 
-    // The row that has focus; Delete in the bottom bar acts on it.
+    // The row that has focus; Delete in the keypad's bar acts on it.
     let rawSelected: number | undefined = $state()
     const selectedIndex = $derived(rawSelected !== undefined && rawSelected < checkpoints.length ? rawSelected : undefined)
     function onSelect(index: number, selected: boolean) {
@@ -40,6 +55,7 @@
       if (index === undefined) return
       const check = checkpoints[index]!
       const previous = document.activeElement as HTMLElement | null
+      const body = previous?.closest('tbody') ?? null
       if (await confirmDialog({
         title: 'Delete check?',
         message: `You sure you want to delete check ${index + 1}?`,
@@ -48,6 +64,11 @@
       })) {
         rawSelected = undefined
         viewModel.deleteCheck(check)
+        // Keep typing: move to the row that took its place, or the new last row.
+        if (body && checkpoints.length > 0) {
+          await tick()
+          focusRowField(body, Math.min(index, checkpoints.length - 1))
+        }
       } else {
         // A native dialog takes focus away; put it back where it was (the focused input, or the first input of the row).
         if (previous?.closest('tbody')) previous.focus()
@@ -57,10 +78,29 @@
 
     // The checkpoint just added by the user; only its row grabs focus on mount.
     let addedCheck: Checkpoint | undefined = $state()
-    function addCheck() { addedCheck = viewModel.addCheck() }
+    function addCheck() {
+      // From the keypad: the new row takes focus with its value (the rider minute) selected.
+      if (numberPadShowing()) selectOnNextAttach()
+      addedCheck = viewModel.addCheck()
+    }
     function onRowEnter(i: number) { addedCheck = viewModel.rowEntered(i) ?? addedCheck }
 
     let scoreCard = $derived(viewModel.score.scoreCard)
+
+    // What the keypad's button bar (components/NumberPad.svelte) calls. App owns the coordinator.
+    const editor: EditorActions = {
+        get viewModel() { return viewModel },
+        get photo() { return photo },
+        get canDelete() { return selectedIndex !== undefined && viewModel.rowCount > 1 },
+        addRow: addCheck,
+        deleteRow: onDeleteCheck,
+        resetCard: onReset,
+    }
+    const coordinator = getKeyboardContext()
+    $effect(() => {
+        coordinator.register(editor)
+        return () => coordinator.unregister(editor)
+    })
 </script>
 
 <div class="flex flex-col h-full">
@@ -93,38 +133,5 @@
             {/each}
         </tbody>
     </table>  
-  </div>
-  <div class="border-t border-border px-3 py-3 flex gap-2">
-    <button
-      data-cy="add-check"
-      onclick={addCheck}
-      aria-label="Add check"
-      class="flex-1 min-h-touch px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium flex items-center justify-center
-             hover:opacity-90 active:scale-95 transition"
-    >
-      {@html plusSvg}
-    </button>
-    <!-- pointerdown and mousedown are cancelled so tapping Delete doesn't blur the focused input (keeps the selection and the keyboard). -->
-    <button
-      data-cy="delete-check"
-      data-keeps-selection
-      aria-label="Delete check"
-      disabled={selectedIndex === undefined}
-      onpointerdown={(e) => e.preventDefault()}
-      onmousedown={(e) => e.preventDefault()}
-      onblur={(e) => { if (!(e.relatedTarget as HTMLElement | null)?.closest('tbody')) rawSelected = undefined }}
-      onclick={onDeleteCheck}
-      class="btn-trash text-sm font-medium disabled:text-muted-foreground disabled:opacity-50 transition"
-    >
-      {@html trashSvg}
-    </button>
-    <button
-      onclick={onReset}
-      class="flex-1 min-h-touch px-4 rounded-md border border-border text-sm font-medium
-             text-muted-foreground hover:text-foreground hover:bg-muted active:scale-95 transition"
-    >
-      Reset
-    </button>
-    <PhotoButton {viewModel} />
   </div>
 </div>

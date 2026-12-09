@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { untrack } from "svelte";
+    import { onDestroy, untrack } from "svelte";
+    import { numberPad, attach, detach } from "../lib/numberPad.svelte";
 
     let {
         placeholder = "",
@@ -17,6 +18,7 @@
         size = undefined,
         min = undefined,
         inputmode = undefined,
+        allowMinus = false,
         class: className = "",
     } = $props();
 
@@ -39,6 +41,28 @@
         if ("chrome" in window && /iPhone/i.test(ua)) return "numeric";
         return undefined;
     }
+
+    // On touch screens held upright our own keypad (NumberPad.svelte) replaces the OS keyboard:
+    // inputmode="none" keeps the OS keyboard down while the field still takes focus.
+    // The inputmode logic above still applies whenever the keypad is off.
+    // The event's element, not `ref`: a field focused while it mounts (a new row) can fire focus
+    // before bind:this has set ref.
+    let input: HTMLInputElement | null = null
+
+    function onFocus(e: FocusEvent) {
+        input = e.currentTarget as HTMLInputElement
+        attach(input, { allowMinus })
+    }
+
+    function onBlur(e: FocusEvent) {
+        detach(e.currentTarget as HTMLInputElement)
+        padValue()
+    }
+
+    // Removed while focused (Back, Reset, a deleted row): WebKit fires no blur, so let go here.
+    onDestroy(() => {
+        if (input) detach(input)
+    })
 
     // Lots of complication in this component to ensure that NaN works
     // for value.  The first effect keeps value in sync with strValue,
@@ -69,12 +93,14 @@
     {placeholder}
     {maxlength}
     {pattern}
-    inputmode={inputmode ?? defaultInputMode()}
+    inputmode={numberPad.enabled ? "none" : (inputmode ?? defaultInputMode())}
+    data-numpad
     {size}
     {min}
     bind:value={strValue}
     bind:this={ref}
-    onblur={padValue}
+    onfocus={onFocus}
+    onblur={onBlur}
     use:initRow
     onkeydown={(e) => {
         if (e.key === "Enter") {

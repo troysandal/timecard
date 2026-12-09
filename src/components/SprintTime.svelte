@@ -1,6 +1,7 @@
 <script lang="ts">
     import { untrack } from 'svelte'
     import SprintNumberInput from './SprintNumberInput.svelte'
+    import { advanceTo } from '../lib/numberPad.svelte'
     import type { SprintTestTimeData } from '../models/race';
 
     interface Props {
@@ -39,8 +40,10 @@
     const validMinute = valid(0, 59);
     const validSecond = valid(0, 59);
     
-    function nextInput(field: number, strValue: string, onNext: () => void) {
-        if (!isNaN(field) && (strValue.length == 2)) {
+    // Advance only while the person is typing in that field. Leaving it with one digit pads it to two
+    // ('7' -> '07' on blur); that must not pull focus to the next field, or Done would reopen the keyboard.
+    function nextInput(field: number, strValue: string, ref: HTMLInputElement | undefined, onNext: () => void) {
+        if (ref && document.activeElement === ref && !isNaN(field) && (strValue.length == 2)) {
             onNext();
         }
     }
@@ -53,9 +56,9 @@
     
     // Advance only when the user edits a field, not when the row mounts with saved values.
     let lastHour = untrack(() => strHour), lastMinute = untrack(() => strMinute), lastSecond = untrack(() => strSecond);
-    $effect(() => { if (strHour !== lastHour) { lastHour = strHour; nextInput(timeData.hour, strHour, () => { refMinute.focus() }) } });
-    $effect(() => { if (strMinute !== lastMinute) { lastMinute = strMinute; nextInput(timeData.minute, strMinute, () => { refSecond.focus() }) } });
-    $effect(() => { if (strSecond !== lastSecond) { lastSecond = strSecond; nextInput(timeData.second, strSecond, () => { onSeconds() }) } });
+    $effect(() => { if (strHour !== lastHour) { lastHour = strHour; nextInput(timeData.hour, strHour, refHour, () => { advanceTo(refMinute) }) } });
+    $effect(() => { if (strMinute !== lastMinute) { lastMinute = strMinute; nextInput(timeData.minute, strMinute, refMinute, () => { advanceTo(refSecond) }) } });
+    $effect(() => { if (strSecond !== lastSecond) { lastSecond = strSecond; nextInput(timeData.second, strSecond, refSecond, () => { onSeconds() }) } });
 </script>
 
 <!-- hh mm ss stay together on one line; the row scrolls sideways before a time splits. -->

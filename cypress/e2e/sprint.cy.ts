@@ -1,6 +1,6 @@
 /// <reference types="cypress" />
 
-import { visitHome, addRace, answerConfirm, expectClean, saveAndExpectClean, rows } from './app_util'
+import { visitHome, addRace, answerConfirm, expectClean, saveAndExpectClean, rows, bar, enablePad } from './app_util'
 
 describe('Sprint Enduro', () => {
   function verifyNumberOfChecks(expected: number) {
@@ -9,7 +9,7 @@ describe('Sprint Enduro', () => {
 
   describe('Standard Format', () => {
     function createTest(enter: string, exit: string) {
-      cy.getBySel('add-test').first().click()
+      bar('add-test').click()
       cy.get('tbody tr:last-child').within(() => {
         let fragments = enter.split(':')
         cy.get('input.enterTime').eq(0).clear().type(fragments[0])
@@ -22,7 +22,9 @@ describe('Sprint Enduro', () => {
       })
     }
 
+    // Delete is in the keypad's bar and acts on the focused row; the card keeps at least one row.
     function deleteTest(index: number) {
+      enablePad()
       cy.get('tbody tr').eq(index).find('input.enterTime').eq(0).focus()
       cy.getBySel('delete-test').click()
       answerConfirm(true)
@@ -41,15 +43,12 @@ describe('Sprint Enduro', () => {
       expectClean() // a brand new race starts clean
     })
 
-    it('can be empty', () => {  
-      deleteTest(0)
-      verifyNumberOfChecks(0)
-      saveAndExpectClean()
+    it('always keeps one row: Delete is off on the last one', () => {
+      bar('delete-test').should('have.attr', 'aria-disabled', 'true')
+      verifyNumberOfChecks(1)
     })
 
     it('supports 24 hour time', () => {  
-      deleteTest(0)
-
       createTest('09:18:00', '09:47:19')
       createTest('09:56:20', '10:03:32')
       createTest('10:32:40', '11:20:01')
@@ -57,14 +56,13 @@ describe('Sprint Enduro', () => {
       createTest('12:59:40', '13:06:10')
       createTest('13:22:00', '14:09:04')
       createTest('14:21:40', '14:24:28')
+      deleteTest(0) // the blank test a new sprint starts with
 
       checkScore('02:45:03')
       saveAndExpectClean()
     })
 
     it('supports am/pm', () => {
-      deleteTest(0)
-
       createTest('09:18:00', '09:47:19')
       createTest('09:56:20', '10:03:32')
       createTest('10:32:40', '11:20:01')
@@ -72,6 +70,7 @@ describe('Sprint Enduro', () => {
       createTest('12:59:40', '1:06:10')
       createTest('1:22:00', '2:09:04')
       createTest('2:21:40', '2:24:28')
+      deleteTest(0) // the blank test a new sprint starts with
 
       checkScore('02:45:03')
       saveAndExpectClean()
@@ -86,11 +85,10 @@ describe('Sprint Enduro', () => {
     })
 
     it('can delete single sprint', () => {
-      deleteTest(0)
-
       createTest('01:00:00', '01:20:00')
       createTest('02:00:00', '02:15:00')
       createTest('03:00:00', '03:30:00')
+      deleteTest(0) // the blank test a new sprint starts with
 
       checkScore('01:05:00')
       deleteTest(1)
@@ -105,29 +103,27 @@ describe('Sprint Enduro', () => {
       addRace('sprint')
     })
 
-    it('is disabled until a row input has focus, and highlights that row', () => {
-      cy.getBySel('delete-test').should('be.disabled')
+    it('is off on the last remaining row, and on with two or more and a row focused (that row is highlighted)', () => {
+      bar('add-test').click() // two rows now; the new one has focus
+      verifyNumberOfChecks(2)
+      cy.getBySel('delete-test').should('not.have.attr', 'aria-disabled')
+      cy.get('tbody tr').last().should('have.attr', 'data-selected')
       cy.get('tbody tr').first().find('input.exitTime').eq(1).focus()
-      cy.getBySel('delete-test').should('be.enabled')
+      cy.getBySel('delete-test').should('not.have.attr', 'aria-disabled')
       cy.get('tbody tr').first().should('have.attr', 'data-selected')
-      cy.get('tbody tr').first().find('input.enterTime').eq(0).focus()
-      cy.getBySel('delete-test').should('be.enabled')
-      cy.get('tbody tr').first().find('input.enterTime').eq(0).blur()
-      cy.getBySel('delete-test').should('be.disabled')
-    })
-
-    it('stays enabled when focus moves to it from a row (keyboard path)', () => {
-      cy.get('tbody tr').first().find('input.exitTime').eq(2).focus()
-      cy.getBySel('delete-test').should('be.enabled').focus()
-      cy.getBySel('delete-test').should('be.enabled').and('have.focus')
-      cy.get('tbody tr').first().should('have.attr', 'data-selected')
+      // Race details are not a row: nothing to delete there (and no keypad bar either).
+      cy.getBySel('race-name-input').focus()
+      cy.getBySel('race-bar').should('not.exist')
     })
 
     it('keeps the row when cancelled', () => {
+      bar('add-test').click()
+      verifyNumberOfChecks(2)
       cy.get('tbody tr').first().find('input.enterTime').eq(0).focus()
       cy.getBySel('delete-test').click()
       answerConfirm(false)
-      verifyNumberOfChecks(1)
+      verifyNumberOfChecks(2)
+      cy.get('tbody tr').first().find('input.enterTime').eq(0).should('have.focus')
     })
   })
 
@@ -214,7 +210,7 @@ describe('Sprint Enduro', () => {
       cy.get('tbody tr').first().find('input.enterTime').eq(0).focus()
       cy.get('tbody tr').first().find('input.enterTime').eq(0).should('have.focus')
 
-      cy.getBySel('add-test').first().click()
+      bar('add-test').click()
       verifyNumberOfChecks(2)
       cy.get('tbody tr').last().find('input.enterTime').eq(0).should('have.focus')
       cy.get('tbody tr').first().find('input.enterTime').eq(0).should('not.have.focus')
