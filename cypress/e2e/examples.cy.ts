@@ -15,6 +15,11 @@ describe('Example races', () => {
       }
     }
     expectExamples()
+    // The scores on Home confirm the cards were transcribed into scoreable races
+    cy.getBySel('race-score').should('have.length', 3)
+    for (const [i, score] of ['2:44:27', '40(664)', '42(660)'].entries()) {
+      cy.getBySel('race-score').eq(i).should('contain.text', score)
+    }
 
     cy.reload()
     expectExamples()
