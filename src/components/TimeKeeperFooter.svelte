@@ -13,7 +13,7 @@
   </div>
   <div class="w-px h-10 bg-border"></div>
   <div class="text-right">
-    <p data-cy="score-epoints" class="mono text-3xl font-500 text-green-700">{scoreCard.emergencyPoints}</p>
+    <p data-cy="score-epoints" class="mono text-3xl font-500 text-emergency">{scoreCard.emergencyPoints}</p>
     <p class="text-xs text-muted-foreground uppercase tracking-wider mb-0.5"><span aria-hidden="true">E-Pts</span><span class="sr-only">Emergency</span></p>
   </div>
   <div class="w-px h-10 bg-border"></div>

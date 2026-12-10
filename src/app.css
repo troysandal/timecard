@@ -47,6 +47,7 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-time-keeper: var(--time-keeper);
   --color-sprint: var(--sprint);
+  --color-emergency: var(--emergency);
   --color-keypad-tray: var(--keypad-tray);
   --color-keypad-key: var(--keypad-key);
   --color-keypad-action: var(--keypad-action);
@@ -79,6 +80,8 @@
      Dark mode uses lighter versions (and a stronger tint, see raceTypeStyle.ts) to keep 4.5:1 text contrast. */
   --time-keeper: #0A6ED4;
   --sprint: #167C3A;
+  /* Emergency points: the score footer and the Home card share it. Same in both themes. */
+  --emergency: var(--color-green-700);
   /* In-app number keypad (components/NumberPad.svelte): a darker tray than any surface, so the
      keypad reads as a keyboard; white digit keys; grey action keys; a blue Done whose white icon
      passes 3:1 in both themes. */
