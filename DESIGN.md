@@ -10,7 +10,7 @@ Rules for the mobile UI. Values (colors, sizes, radii) live in `src/app.css` and
 
 ## Color and theme
 - Follow the system light/dark setting. There is no in-app theme override.
-- Colors come from the tokens in `src/app.css` (`background`, `foreground`, `card`, `header` (title bar on Home and Edit: card in light, solid black in dark), `primary`, `secondary`, `muted`, `muted-foreground`, `accent`, `border`, `ring`, each with a `-foreground` pair where one exists). Use the Tailwind utilities generated from them (`bg-card`, `text-muted-foreground`, …).
+- Colors come from the tokens in `src/app.css` (`background`, `foreground`, `card`, `header` (title bar on Home and Edit: card in light, solid black in dark), `primary`, `emergency` (emergency points, in the score footer and on Home), `secondary`, `muted`, `muted-foreground`, `accent`, `border`, `ring`, each with a `-foreground` pair where one exists). Use the Tailwind utilities generated from them (`bg-card`, `text-muted-foreground`, …).
 - Do not hard-code hex values or Tailwind palette colors (`bg-white`, `text-gray-500`) in components. A hard-coded color will not flip in dark mode. Existing ones are removed as each screen is restyled (spec step 10).
 - Scanned time-card photos are shown as-is in both themes.
 - `index.html` carries one `theme-color` meta per scheme; keep them in step with the `background` token.
@@ -30,6 +30,7 @@ Rules for the mobile UI. Values (colors, sizes, radii) live in `src/app.css` and
 - Form controls are never below 16px (`.field` uses the `--field-text` token, `max(16px, 1rem)`), otherwise iOS zooms the page on focus. Give a read-only value shown beside fields the `text-field` utility, which reads the same token, so the sizes match. In narrow table cells add `field-compact` (less side padding, centered). `.field` rules are unlayered, so Tailwind utilities can't override them.
 - Layouts must fit a 375pt-wide phone at the maximum scale. `cypress/e2e/textScale.cy.ts` enforces this for the time-keeper table; add a case when adding a dense screen.
 - Media-query breakpoints do not move with the root font size, so no px breakpoints are needed.
+- The score on a Home card is hidden when the card is narrower than 20rem inside its padding (`@max-[20rem]:hidden`, a container query), so the race name keeps its room. A rem container query follows the text scale as well as the screen width; a media query follows only the width. At 100% text the score shows on phones 360pt wide and up; on a 375pt phone it hides at 115% and up.
 - Known limit: the clamp is not applied in Android Chrome or an installed Android PWA. Chrome applies the system font scale itself and a page can't read or cap it, so a user at the largest Android setting gets text up to 200% there. Layouts should degrade without breaking (scroll rather than overlap), but only the native apps and iOS are capped.
 - Changing the system text size recreates the Android activity (`fontScale` is not in the manifest's `configChanges`), which is what re-runs the clamp. Do not add `fontScale` to `configChanges` without also listening for the change.
 

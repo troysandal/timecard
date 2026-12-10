@@ -121,3 +121,31 @@ describe('text scaling', () => {
     })
   }
 })
+
+describe('text scaling (home)', () => {
+  // The score gives way to the race name once the card is too narrow for both.
+  const cases = [
+    [375, MIN_SCALE, true],
+    [375, 1, true],
+    [360, 1, true],
+    [320, 1, false],
+    [375, 1.15, false],
+    [375, MAX_SCALE, false],
+  ] as const
+  for (const [width, scale, shown] of cases) {
+    it(`${shown ? 'shows' : 'hides'} the score at ${width}pt wide at ${scale * 100}% text`, () => {
+      cy.viewport(width, 667)
+      visitHome([race, sprint])
+      cy.document().then((doc) => {
+        doc.documentElement.style.fontSize = `${16 * scale}px`
+      })
+      cy.getBySel('race-score').should(shown ? 'be.visible' : 'not.be.visible')
+      cy.getBySel('race-name').each(($name) => {
+        if (shown) expect($name[0]!.clientWidth, 'name width').to.be.at.least(8 * 16 * scale)
+      })
+      cy.get('main').then(($main) => {
+        expect($main[0]!.scrollWidth, 'main scrollWidth').to.be.at.most($main[0]!.clientWidth)
+      })
+    })
+  }
+})

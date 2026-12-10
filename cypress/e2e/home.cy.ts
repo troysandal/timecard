@@ -27,6 +27,60 @@ describe('Home Page', () => {
     })
   })
 
+  describe('scores', () => {
+    const scored = (name: string, date: string, timeCard: object, type: 'time_keeper' | 'sprint') => ({
+      ...seedRace(name, name, type, date),
+      timeCard,
+    })
+    const tk = (checkpoints: object[]) => ({ riderMinute: 1, format: 'AMA', checkpoints })
+    const known = (minute: number) => ({ type: 'known', minute, seconds: 0, drop: false })
+    const time = (hour: number, minute: number, second: number) => ({ hour, minute, second })
+
+    // Newest first, so this is also the order on screen.
+    const races = [
+      scored('TK', '2026-03-05T10:00:00Z', tk([known(13)]), 'time_keeper'),
+      scored('DQ', '2026-03-04T10:00:00Z', tk([known(200)]), 'time_keeper'),
+      scored('Sprint', '2026-03-03T10:00:00Z', { tests: [{ enter: time(9, 0, 0), exit: time(10, 23, 45) }] }, 'sprint'),
+      scored('Empty Sprint', '2026-03-02T10:00:00Z', { tests: [] }, 'sprint'),
+      scored('Empty TK', '2026-03-01T10:00:00Z', tk([]), 'time_keeper'),
+    ]
+
+    beforeEach(() => {
+      cy.viewport(375, 667)
+      visitHome(races)
+    })
+
+    const score = (index: number) => rows().eq(index).find('[data-cy="race-score"]')
+
+    it('shows each score, or dashes when there is none', () => {
+      score(0).invoke('text').invoke('trim').should('eq', '12(0)')
+      score(1).invoke('text').invoke('trim').should('eq', '199(0)')
+      score(2).invoke('text').invoke('trim').should('eq', '01:23:45')
+      score(3).invoke('text').invoke('trim').should('eq', '--:--:--')
+      score(4).invoke('text').invoke('trim').should('eq', '--(---)')
+    })
+
+    it('colors emergency points the same on the card and in the score footer', () => {
+      cy.getBySel('race-score-epoints')
+        .first()
+        .invoke('css', 'color')
+        .then((color) => {
+          rows().eq(0).find('[data-cy="race-edit"]').click()
+          cy.getBySel('score-epoints').should('have.css', 'color', color)
+        })
+    })
+
+    it('uses the mono font, right-aligned in one column, red when disqualified', () => {
+      cy.getBySel('race-score').then(($scores) => {
+        const els = $scores.toArray()
+        for (const el of els) expect(getComputedStyle(el).fontFamily).to.contain('JetBrains Mono')
+        const rights = els.map((el) => Math.round(el.getBoundingClientRect().right))
+        expect(new Set(rights).size, `right edges ${rights}`).to.eq(1)
+        expect(getComputedStyle(els[1]!).color).not.to.eq(getComputedStyle(els[0]!).color)
+      })
+    })
+  })
+
   describe('type picker', () => {
     beforeEach(() => visitHome())
 
