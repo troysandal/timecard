@@ -69,4 +69,6 @@ export type Race = TimeKeeperRace | SprintRace;
 
 export type RaceType = Race['raceType'];
 
+export const newRaceId = () => Math.random().toString(36).slice(2)
+
 export { TimeKeeperEnduro, SprintEnduro }
