@@ -26,7 +26,7 @@ export function seedRace(
 }
 
 /**
- * Visit the app with an optional seeded database. Seeding happens in
+ * Visit the app with a seeded database, empty by default. Seeding happens in
  * onBeforeLoad so it is in place before the app reads localStorage.
  */
 export function visitHome(races: object[] = [], hash: string = '#') {
@@ -37,12 +37,11 @@ export function visitHome(races: object[] = [], hash: string = '#') {
   cy.visit('about:blank')
   cy.visit(`/${hash}`, {
     onBeforeLoad(win) {
-      if (races.length) {
-        win.localStorage.setItem(
-          DB_KEY,
-          JSON.stringify({ schemaVersion: SCHEMA_VERSION, data: { races } })
-        )
-      }
+      // Always written, even when empty: with no database the app adds the example races
+      win.localStorage.setItem(
+        DB_KEY,
+        JSON.stringify({ schemaVersion: SCHEMA_VERSION, data: { races } })
+      )
     },
   })
 }

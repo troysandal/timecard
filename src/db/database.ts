@@ -1,6 +1,7 @@
 import type { SprintEnduroData, TimeKeeperEnduro } from '../models/race';
 import { CheckpointTypes } from '../models/timekeeper';
 import { store } from './store';
+import { attachExamplePhotos, exampleRaces } from './examples';
 
 function reviveSprintEnduroData(sprint: SprintEnduroData) {
   sprint.tests.forEach((test) => {
@@ -109,9 +110,22 @@ export async function loadDB(): Promise<Object> {
   const db = await store.load();
   if (!db) {
     console.info("database not found");
-    return {races: []}
+    // An unreadable database is not a first launch: don't write over it
+    return await store.exists() ? {races: []} : seedDB()
   }
   return (unwrapDB(db) as any).data;
+}
+
+/** First launch: saves the example races and returns them as a later load would. */
+async function seedDB(): Promise<Object> {
+  const races = exampleRaces();
+  await attachExamplePhotos(races);
+  try {
+    await saveDB({races});
+  } catch (e) {
+    console.warn('could not save the example races', e);
+  }
+  return (unwrapDB(JSON.parse(JSON.stringify(wrapDB({races})))) as any).data;
 }
 
 export async function saveDB(db: Object): Promise<void> {

@@ -3,7 +3,7 @@
   import HomePage from "./pages/HomePage.svelte"
   import EditPage from './pages/EditPage.svelte'
   import RacePickerModal from './components/RacePickerModal.svelte'
-  import type { Race, RaceType } from './models/race'
+  import { newRaceId, type Race, type RaceType } from './models/race'
   import { SprintTest, SprintTestTime } from './models/sprint'
   import { CheckpointTypes } from './models/timekeeper'
   import { TimeKeeperEnduro as EnduroTK, SprintEnduro as EnduroSP } from './models/race'
@@ -159,7 +159,7 @@
   }
 
   const createAndOpen = async (type: RaceType) => {
-    const id = Math.random().toString(36).slice(2)
+    const id = newRaceId()
     const name = `Untitled ${type === 'sprint' ? 'Sprint' : 'Time Keeper'}`
     const createdAt = new Date()
     const raceDate = todayRaceDate()

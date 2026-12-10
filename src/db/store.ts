@@ -9,11 +9,24 @@ import { Capacitor } from '@capacitor/core';
 type ScoreCardDb = Object
 
 export interface ScoreCardStore {
+  /** False only when we know nothing has been saved. load() also returns null for an unreadable database. */
+  exists(): Promise<boolean>;
   load(): Promise<ScoreCardDb | null>;
   save(db: ScoreCardDb): Promise<void>;
 }
 
 class FileStore implements ScoreCardStore {
+  async exists(): Promise<boolean> {
+    // List the folder rather than stat the file: a failed stat can't be told apart from a missing file
+    try {
+      const { files } = await Filesystem.readdir({ path: '', directory: Directory.Data });
+      return files.some((file) => file.name === 'races.json');
+    } catch (error) {
+      console.error('Error listing the data folder:', error);
+      return true;
+    }
+  }
+
   async load(): Promise<ScoreCardDb | null> {
     try {
       const result = await Filesystem.readFile({
@@ -40,6 +53,15 @@ class FileStore implements ScoreCardStore {
 
 class LocalStorageStore implements ScoreCardStore {
   static LOCAL_DB_KEY = "enduro_time_card"
+
+  async exists(): Promise<boolean> {
+    try {
+      return localStorage.getItem(LocalStorageStore.LOCAL_DB_KEY) !== null;
+    } catch (e) {
+      console.error('localStorage is unavailable:', e);
+      return true;
+    }
+  }
 
   async load(): Promise<ScoreCardDb | null> {
     try {
