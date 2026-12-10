@@ -174,7 +174,7 @@
         {/if}
     </td>
     <td class="p-1 text-center"><span data-cy="row-points" class="{droppedRow} mono font-bold text-field">{points}</span></td>
-    <td class="p-1 text-center"><span data-cy="row-epoints" class="{droppedRow} mono font-bold text-field">{emergencyPoints}</span></td>
+    <td class="p-1 text-center"><span data-cy="row-epoints" class="{droppedRow} mono font-bold text-field text-emergency">{emergencyPoints}</span></td>
     <td class="p-0">
         <!-- The label is the 44pt tap target; the checkbox itself stays small. -->
         <!-- Pressing Drop never takes focus from the field being typed in (same handlers as the flag). -->

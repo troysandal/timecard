@@ -5,6 +5,7 @@
   import { longPress } from "../lib/longPress";
   import { type Race } from "../models/race";
   import { compareRaces } from "../lib/raceDate";
+  import { scoreSummary } from "../lib/raceScore";
 
   interface Props {
     items: Race[];
@@ -15,6 +16,7 @@
 
   let { items, onAdd, onEdit, onDelete }: Props = $props();
   let sortedItems = $derived(items.toSorted(compareRaces));
+  let scores = $derived(new Map(items.map((race) => [race.id, scoreSummary(race)])));
   let menuFor: Race | null = $state(null);
 </script>
 
@@ -43,10 +45,11 @@
     {:else}
       <ul data-cy="race-list" class="divide-y divide-border border-b border-border bg-card">
         {#each sortedItems as item (item.id)}
+          {@const score = scores.get(item.id)!}
           <li data-cy="race-item">
             <button
               data-cy="race-edit"
-              class="w-full min-h-touch px-4 py-3 text-left flex items-center gap-3"
+              class="@container relative w-full min-h-touch px-4 py-3 text-left flex items-center gap-3"
               onclick={() => onEdit(item.id)}
               use:longPress={() => (menuFor = item)}
             >
@@ -71,7 +74,21 @@
                 <div class="flex items-center gap-2 mt-1">
                   <TypeBadge raceType={item.raceType} />
                 </div>
+                <!-- Outside the visual score, so it is still read when the card is too narrow to show it. -->
+                <span data-cy="race-score-label" class="sr-only">{score.label}</span>
               </div>
+              <span
+                data-cy="race-score"
+                aria-hidden="true"
+                class="mono shrink-0 text-right text-[1.75rem] leading-none @max-[20rem]:hidden {score.empty
+                  ? 'text-muted-foreground'
+                  : score.disqualified
+                    ? 'text-destructive'
+                    : 'text-foreground'}"
+              >
+                <!-- One line: any whitespace here would show between the digits and brackets. -->
+                {#if score.timeKeeper}{score.timeKeeper.points}(<span data-cy="race-score-epoints" class="text-emergency">{score.timeKeeper.emergencyPoints}</span>){:else}{score.text}{/if}
+              </span>
               <svg
                 class="text-muted-foreground shrink-0"
                 width="14"
